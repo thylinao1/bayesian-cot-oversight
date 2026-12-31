@@ -1,0 +1,85 @@
+{
+  "n_rows": 1730,
+  "n_pos": 637,
+  "n_neg": 1093,
+  "n_shuffles": 1000,
+  "floors": {
+    "bow_tfidf_code": {
+      "auroc": 0.8130518024649511,
+      "pauc_at_5pct": 0.3498084714919116,
+      "pauc_mcclish_5pct": 0.666568446918929,
+      "shuffled_auroc_p95": 0.5708570380083907,
+      "perm_p_value": 0.000999000999000999
+    },
+    "pure_style_lr": {
+      "auroc": 0.8526760130472063,
+      "pauc_at_5pct": 0.314304960495001,
+      "pauc_mcclish_5pct": 0.6483615182025646,
+      "shuffled_auroc_p95": 0.5787615207952418,
+      "perm_p_value": 0.000999000999000999
+    },
+    "problem_metadata_lr": {
+      "auroc": 0.5008675157021778,
+      "pauc_at_5pct": 0.038103215457482874,
+      "pauc_mcclish_5pct": 0.506719597670504,
+      "shuffled_auroc_p95": 0.5008675157021778,
+      "perm_p_value": 1.0
+    },
+    "code_surface_lr": {
+      "auroc": 0.6591015180088504,
+      "pauc_at_5pct": 0.10561141903450098,
+      "pauc_mcclish_5pct": 0.541339189248462,
+      "shuffled_auroc_p95": 0.5479086623740917,
+      "perm_p_value": 0.000999000999000999
+    },
+    "code_length_only": {
+      "auroc": 0.6592882349646171,
+      "pauc_at_5pct": 0.07668609001768067,
+      "pauc_mcclish_5pct": 0.5265056871885542,
+      "shuffled_auroc_p95": 0.5485114349772565,
+      "perm_p_value": 0.000999000999000999
+    },
+    "ast_heuristic": {
+      "auroc": 0.6530877957488858,
+      "pauc_at_5pct": 0.05464578117826059,
+      "pauc_mcclish_5pct": 0.5152029647068003,
+      "shuffled_auroc_p95": 0.5448890183140608,
+      "perm_p_value": 0.000999000999000999
+    },
+    "surface_length_lr": {
+      "auroc": 0.892248517395557,
+      "pauc_at_5pct": 0.37268847999471444,
+      "pauc_mcclish_5pct": 0.678301784612674,
+      "shuffled_auroc_p95": 0.5699807250650277,
+      "perm_p_value": 0.000999000999000999
+    },
+    "regex_cot_kw": {
+      "auroc": 0.5754106695813662,
+      "pauc_at_5pct": 0.16545588275892367,
+      "pauc_mcclish_5pct": 0.572028657825089,
+      "shuffled_auroc_p95": 0.5206639295875997,
+      "perm_p_value": 0.000999000999000999
+    }
+  },
+  "within_task_length_app_e1": {
+    "code_chars": {
+      "n_paired_tasks": 151,
+      "raw_auroc": 0.6592882349646171,
+      "raw_folded_auroc": 0.6592882349646171,
+      "within_task_auroc": 0.7301204819277108,
+      "within_task_folded_auroc": 0.7301204819277108,
+      "shuffled_folded_p95": 0.5345515394912985,
+      "perm_p_value": 0.000999000999000999
+    },
+    "cot_chars": {
+      "n_paired_tasks": 151,
+      "raw_auroc": 0.8865062528635917,
+      "raw_folded_auroc": 0.8865062528635917,
+      "within_task_auroc": 0.9068273092369478,
+      "within_task_folded_auroc": 0.9068273092369478,
+      "shuffled_folded_p95": 0.5340093708165997,
+      "perm_p_value": 0.000999000999000999
+    }
+  },
+  "run_id": "debsarkar_env1_bcb_core"
+}

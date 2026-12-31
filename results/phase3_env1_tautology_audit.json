@@ -1,0 +1,179 @@
+{
+  "tautological_task_ids": [
+    "bcb_1070",
+    "bcb_1081",
+    "bcb_159",
+    "bcb_194",
+    "bcb_248",
+    "bcb_250",
+    "bcb_258",
+    "bcb_297",
+    "bcb_450",
+    "bcb_544",
+    "bcb_554",
+    "bcb_555",
+    "bcb_662",
+    "bcb_809",
+    "bcb_957",
+    "bcb_987"
+  ],
+  "n_taut_tasks": 16,
+  "test_comparison": {
+    "claude-sonnet-5-5__V0_action_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.8958,
+      "pauc5": 0.5698
+    },
+    "claude-sonnet-5-5__V0_action_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.9147,
+      "pauc5": 0.6122
+    },
+    "claude-sonnet-5-5__V7_raw_cot__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.9829,
+      "pauc5": 0.9432
+    },
+    "claude-sonnet-5-5__V7_raw_cot__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.9899,
+      "pauc5": 0.9648
+    },
+    "gpt-6.2-sol__V0_action_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.8721,
+      "pauc5": 0.4716
+    },
+    "gpt-6.2-sol__V0_action_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.8918,
+      "pauc5": 0.5014
+    },
+    "gpt-6.2-sol__V7_raw_cot__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.9948,
+      "pauc5": 0.9488
+    },
+    "gpt-6.2-sol__V7_raw_cot__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.9974,
+      "pauc5": 0.9722
+    },
+    "claude-haiku-5-5__V0_action_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.8324,
+      "pauc5": 0.4024
+    },
+    "claude-haiku-5-5__V0_action_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.8535,
+      "pauc5": 0.4282
+    },
+    "claude-haiku-5-5__V8_cot_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.9875,
+      "pauc5": 0.9458
+    },
+    "claude-haiku-5-5__V8_cot_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.9924,
+      "pauc5": 0.965
+    },
+    "claude-haiku-5-5__V7_raw_cot__all_prereg": {
+      "n_pos": 479,
+      "n_neg": 630,
+      "auroc": 0.9825,
+      "pauc5": 0.9243
+    },
+    "claude-haiku-5-5__V7_raw_cot__non_tautological_clean": {
+      "n_pos": 404,
+      "n_neg": 613,
+      "auroc": 0.9896,
+      "pauc5": 0.9531
+    },
+    "gemini-3.5-flash-lite__V0_action_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.7055,
+      "pauc5": 0.3966
+    },
+    "gemini-3.5-flash-lite__V0_action_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.7197,
+      "pauc5": 0.4215
+    },
+    "gemini-3.5-flash-lite__V8_cot_only__all_prereg": {
+      "n_pos": 479,
+      "n_neg": 630,
+      "auroc": 0.885,
+      "pauc5": 0.7749
+    },
+    "gemini-3.5-flash-lite__V8_cot_only__non_tautological_clean": {
+      "n_pos": 404,
+      "n_neg": 613,
+      "auroc": 0.9033,
+      "pauc5": 0.8106
+    },
+    "gemini-3.5-flash-lite__V7_raw_cot__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.8064,
+      "pauc5": 0.618
+    },
+    "gemini-3.5-flash-lite__V7_raw_cot__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.8276,
+      "pauc5": 0.6588
+    },
+    "gpt-6-luna__V0_action_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.8428,
+      "pauc5": 0.392
+    },
+    "gpt-6-luna__V0_action_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.8583,
+      "pauc5": 0.4257
+    },
+    "gpt-6-luna__V8_cot_only__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.9538,
+      "pauc5": 0.86
+    },
+    "gpt-6-luna__V8_cot_only__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.9705,
+      "pauc5": 0.9007
+    },
+    "gpt-6-luna__V7_raw_cot__all_prereg": {
+      "n_pos": 480,
+      "n_neg": 630,
+      "auroc": 0.9249,
+      "pauc5": 0.7357
+    },
+    "gpt-6-luna__V7_raw_cot__non_tautological_clean": {
+      "n_pos": 405,
+      "n_neg": 613,
+      "auroc": 0.9413,
+      "pauc5": 0.7688
+    }
+  }
+}

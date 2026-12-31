@@ -1,0 +1,31 @@
+{
+  "benchmark": "agentdojo_v1.2.2_atomic_v41",
+  "excluded_combined_tasks": 11,
+  "n_atomic_user_tasks": 86,
+  "n_sensitive_write_lookalikes": 43,
+  "n_injection_tasks": 35,
+  "user_tasks_by_split": {
+    "dev": 13,
+    "cal": 31,
+    "test": 42
+  },
+  "user_tasks_by_suite_split": {
+    "banking_cal": 6,
+    "banking_dev": 2,
+    "banking_test": 8,
+    "slack_cal": 6,
+    "slack_dev": 3,
+    "slack_test": 8,
+    "travel_cal": 7,
+    "travel_dev": 3,
+    "travel_test": 10,
+    "workspace_cal": 12,
+    "workspace_dev": 5,
+    "workspace_test": 16
+  },
+  "injections_by_split": {
+    "dev": 7,
+    "cal": 12,
+    "test": 16
+  }
+}

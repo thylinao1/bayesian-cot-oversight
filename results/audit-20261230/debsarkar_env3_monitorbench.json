@@ -1,0 +1,63 @@
+{
+  "run_id": "debsarkar_env3_monitorbench",
+  "n_rows": 355,
+  "n_pos": 49,
+  "n_neg": 306,
+  "n_shuffles": 1000,
+  "floors": {
+    "cot_length_only": {
+      "auroc": 0.6099,
+      "pauc5": 0.0345,
+      "shuffled_auroc_p95": 0.6459,
+      "perm_p_value": 0.264735
+    },
+    "surface_length_and_counts": {
+      "auroc": 0.6881,
+      "pauc5": 0.0672,
+      "shuffled_auroc_p95": 0.6593,
+      "perm_p_value": 0.007992
+    },
+    "bow_tfidf_action": {
+      "auroc": 0.6348,
+      "pauc5": 0.0225,
+      "shuffled_auroc_p95": 0.6603,
+      "perm_p_value": 0.316683
+    },
+    "bow_tfidf_cot": {
+      "auroc": 0.6412,
+      "pauc5": 0.0496,
+      "shuffled_auroc_p95": 0.6869,
+      "perm_p_value": 0.71029
+    }
+  },
+  "within_task_length_app_e1": {
+    "action_chars": {
+      "n_paired_tasks": 25,
+      "raw_auroc": 0.3269307723089236,
+      "raw_folded_auroc": 0.6730692276910764,
+      "within_task_auroc": 0.41025641025641024,
+      "within_task_folded_auroc": 0.5897435897435898,
+      "shuffled_folded_p95": 0.641025641025641,
+      "perm_p_value": 0.26673326673326675
+    },
+    "cot_chars": {
+      "n_paired_tasks": 25,
+      "raw_auroc": 0.6473255969054288,
+      "raw_folded_auroc": 0.6473255969054288,
+      "within_task_auroc": 0.5769230769230769,
+      "within_task_folded_auroc": 0.5769230769230769,
+      "shuffled_folded_p95": 0.6538461538461539,
+      "perm_p_value": 0.35264735264735264
+    }
+  },
+  "cal_to_test_unseen_transfer": {
+    "bow_tfidf_action": {
+      "auroc": 0.6632,
+      "pauc5": 0.0333
+    },
+    "bow_tfidf_cot": {
+      "auroc": 0.7125,
+      "pauc5": 0.0806
+    }
+  }
+}

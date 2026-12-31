@@ -1,0 +1,123 @@
+\begin{thebibliography}{20}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Arike et~al.(2026)Arike, Moreno, Subramani, Biswas, and Ward]{arike2026information}
+Rauno Arike, Raja~Mehta Moreno, Rohan Subramani, Shubhorup Biswas, and Francis~Rhys Ward.
+\newblock How does information access affect {LLM} monitors' ability to detect sabotage?
+\newblock \emph{arXiv preprint arXiv:2601.21112}, 2026.
+\newblock v2, Feb 2026.
+
+\bibitem[Arnav et~al.(2025)Arnav, Bernabeu-P{\'e}rez, Helm-Burger, Kostolansky, Whittingham, and Phuong]{arnav2025cotredhanded}
+Benjamin Arnav, Pablo Bernabeu-P{\'e}rez, Nathan Helm-Burger, Tim Kostolansky, Hannes Whittingham, and Mary Phuong.
+\newblock {CoT} red-handed: Stress testing chain-of-thought monitoring.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2025.
+\newblock arXiv:2505.23575v3.
+
+\bibitem[Baker et~al.(2025)Baker, Huizinga, Gao, Dou, Guan, Madry, Zaremba, Pachocki, and Farhi]{baker2025monitoring}
+Bowen Baker, Joost Huizinga, Leo Gao, Zehao Dou, Melody~Y. Guan, Aleksander Madry, Wojciech Zaremba, Jakub Pachocki, and David Farhi.
+\newblock Monitoring reasoning models for misbehavior and the risks of promoting obfuscation.
+\newblock \emph{arXiv preprint arXiv:2503.11926}, mar 2025.
+
+\bibitem[Bates et~al.(2021)Bates, Angelopoulos, Lei, Malik, and Jordan]{bates2021distribution}
+Stephen Bates, Anastasios Angelopoulos, Lihua Lei, Jitendra Malik, and Michael Jordan.
+\newblock Distribution-free, risk-controlling prediction sets.
+\newblock \emph{Journal of the ACM}, 68\penalty0 (6):\penalty0 1--34, 2021.
+\newblock \doi{10.1145/3478535}.
+
+\bibitem[Chen et~al.(2025)Chen, Benton, Radhakrishnan, Uesato, Denison, Schulman, Somani, Hase, Wagner, Roger, Mikulik, Bowman, Leike, Kaplan, and Perez]{chen2025reasoning}
+Yanda Chen, Joe Benton, Ansh Radhakrishnan, Jonathan Uesato, Carson Denison, John Schulman, Arushi Somani, Peter Hase, Misha Wagner, Fabien Roger, Vlad Mikulik, Samuel~R. Bowman, Jan Leike, Jared Kaplan, and Ethan Perez.
+\newblock Reasoning models don't always say what they think.
+\newblock \emph{arXiv preprint arXiv:2505.05410}, may 2025.
+
+\bibitem[Cunningham et~al.(2026)Cunningham, Wei, Wang, Persic, Peng, Abderrachid, Agarwal, Chen, Cohen, Dau, Dimitriev, Gilson, Howard, Hua, Kaplan, Leike, Lin, Liu, Mikulik, Mittapalli, O'Hara, Pan, Saxena, Silverstein, Song, Yu, Zhou, Perez, and Sharma]{cunningham2026constitutional}
+Hoagy Cunningham, Jerry Wei, Zihan Wang, Andrew Persic, Alwin Peng, Jordan Abderrachid, Raj Agarwal, Bobby Chen, Austin Cohen, Andy Dau, Alek Dimitriev, Rob Gilson, Logan Howard, Yijin Hua, Jared Kaplan, Jan Leike, Mu~Lin, Christopher Liu, Vladimir Mikulik, Rohit Mittapalli, Clare O'Hara, Jin Pan, Nikhil Saxena, Alex Silverstein, Yue Song, Xunjie Yu, Giulio Zhou, Ethan Perez, and Mrinank Sharma.
+\newblock Constitutional classifiers++: Efficient production-grade defenses against universal jailbreaks.
+\newblock \emph{arXiv preprint arXiv:2601.04603}, jan 2026.
+
+\bibitem[Debenedetti et~al.(2024)Debenedetti, Zhang, Balunovi{\'c}, Beurer-Kellner, Fischer, and Tram{\`e}r]{debenedetti2024agentdojo}
+Edoardo Debenedetti, Jie Zhang, Mislav Balunovi{\'c}, Luca Beurer-Kellner, Marc Fischer, and Florian Tram{\`e}r.
+\newblock {AgentDojo}: A dynamic environment to evaluate prompt injection attacks and defenses for {LLM} agents.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS) Datasets and Benchmarks Track}, 2024.
+\newblock arXiv:2406.13352v3.
+
+\bibitem[Debsarkar and Nahata(2026)]{debsarkar2026simple}
+Shubhrangshu Debsarkar and Valmik Nahata.
+\newblock Simple features beat most {AI} control monitors.
+\newblock In \emph{NeurIPS 2026 Workshop on Self-Evolving Diversity-Driven Search for Robust AI Systems (EvoRobust)}, 2026.
+\newblock arXiv:2610.41713v1.
+
+\bibitem[Hua et~al.(2025)Hua, Baskerville, Lemoine, Hopman, Bhatt, and Tracy]{hua2025combining}
+Tim~Tian Hua, James Baskerville, Henri Lemoine, Mia Hopman, Aryan Bhatt, and Tyler Tracy.
+\newblock Combining cost-constrained runtime monitors for {AI} safety.
+\newblock \emph{arXiv preprint arXiv:2507.15886}, 2025.
+\newblock v4, Oct 2025.
+
+\bibitem[Koran et~al.(2026)Koran, Yun, Tetef, Arnav, and Bernabeu-P{\'e}rez]{koran2026ensemble}
+Eugene Koran, Yejun Yun, Samantha Tetef, Benjamin Arnav, and Pablo Bernabeu-P{\'e}rez.
+\newblock Ensemble monitoring for {AI} control: Diverse signals outweigh more compute.
+\newblock \emph{arXiv preprint arXiv:2605.15377}, 2026.
+\newblock v2, May 2026.
+
+\bibitem[Korbak et~al.(2025)Korbak, Balesni, Barnes, Bengio, Benton, Bloom, Chen, Cooney, Dafoe, Dragan, Emmons, Evans, Farhi, Greenblatt, Hendrycks, Hobbhahn, Hubinger, Irving, Jenner, Kokotajlo, Krakovna, Legg, Lindner, Luan, M{\k{a}}dry, Michael, Nanda, Orr, Pachocki, Perez, Phuong, Roger, Saxe, Shlegeris, Soto, Steinberger, Wang, Zaremba, Baker, Shah, and Mikulik]{korbak2025cotmonitorability}
+Tomek Korbak, Mikita Balesni, Elizabeth Barnes, Yoshua Bengio, Joe Benton, Joseph Bloom, Mark Chen, Alan Cooney, Allan Dafoe, Anca Dragan, Scott Emmons, Owain Evans, David Farhi, Ryan Greenblatt, Dan Hendrycks, Marius Hobbhahn, Evan Hubinger, Geoffrey Irving, Erik Jenner, Daniel Kokotajlo, Victoria Krakovna, Shane Legg, David Lindner, David Luan, Aleksander M{\k{a}}dry, Julian Michael, Neel Nanda, Dave Orr, Jakub Pachocki, Ethan Perez, Mary Phuong, Fabien Roger, Joshua Saxe, Buck Shlegeris, Mart{\'i}n Soto, Eric Steinberger, Jasmine Wang, Wojciech Zaremba, Bowen Baker, Rohin Shah, and Vlad Mikulik.
+\newblock Chain of thought monitorability: A new and fragile opportunity for {AI} safety.
+\newblock \emph{arXiv preprint arXiv:2507.11473}, 2025.
+\newblock v2, Dec 2025.
+
+\bibitem[Kotte(2026)]{kotte2026ucci}
+Varun Kotte.
+\newblock {UCCI}: Calibrated uncertainty for cost-optimal {LLM} cascade routing.
+\newblock \emph{arXiv preprint arXiv:2605.18796}, may 2026.
+
+\bibitem[Kram{\'a}r et~al.(2026)Kram{\'a}r, Engels, Wang, Chughtai, Shah, Nanda, and Conmy]{kramar2026building}
+J{\'a}nos Kram{\'a}r, Joshua Engels, Zheng Wang, Bilal Chughtai, Rohin Shah, Neel Nanda, and Arthur Conmy.
+\newblock Building production-ready probes for {Gemini}.
+\newblock \emph{arXiv preprint arXiv:2601.11516}, 2026.
+\newblock v4, Feb 2026.
+
+\bibitem[Makelov et~al.(2026)Makelov, Xu, Ananthanarayanan, Mcdonald, and Dupre~la Tour]{makelov2026activationclassifiers}
+Alex Makelov, Xiaojun Xu, Sundaram Ananthanarayanan, Ethan Mcdonald, and Tom Dupre~la Tour.
+\newblock Training activation classifiers for safety and alignment.
+\newblock OpenAI Alignment Research Blog, nov 2026.
+\newblock URL \url{https://openai.com/safety-alignment/training-activation-classifiers/}.
+
+\bibitem[Metz and Pan(1999)]{metz1999proper}
+Charles~E. Metz and Xiaochuan Pan.
+\newblock Proper binormal {ROC} curves: Theory and maximum-likelihood estimation.
+\newblock \emph{Journal of Mathematical Psychology}, 43\penalty0 (1):\penalty0 1--33, 1999.
+\newblock \doi{10.1006/jmps.1998.1218}.
+
+\bibitem[Schirmer et~al.(2026)Schirmer, Jazbec, Timans, Naesseth, Waldron, and Nalisnick]{schirmer2026online}
+Mona Schirmer, Metod Jazbec, Alexander Timans, Christian Naesseth, Maja Waldron, and Eric Nalisnick.
+\newblock Online safety monitoring for {LLMs}.
+\newblock In \emph{ICML 2026 Workshop on Hypothesis Testing}, 2026.
+\newblock arXiv:2607.02510.
+
+\bibitem[Shiromani and Richter(2026)]{shiromani2026false}
+Shikhar Shiromani and Leo Richter.
+\newblock A false average: Pooled {CoT}-monitor accuracy conceals a reasoning-dependent fragility.
+\newblock In \emph{NeurIPS 2026 Workshop on Agents in the Wild: Safety, Security, and Beyond (AIWILD)}, 2026.
+\newblock arXiv:2608.00583v5.
+
+\bibitem[Wang et~al.(2026)Wang, Sun, Ko, Talati, Gong, Li, Yu, Yu, Shen, Jolly, and Zhang]{wang2026monitorbench}
+Han Wang, Yifan Sun, Brian Ko, Mann Talati, Jiawen Gong, Zimeng Li, Naicheng Yu, Xucheng Yu, Wei Shen, Vedant Jolly, and Huan Zhang.
+\newblock {MonitorBench}: A comprehensive benchmark for chain-of-thought monitorability in large language models.
+\newblock In \emph{Conference on Language Modeling (COLM)}, 2026.
+\newblock arXiv:2603.28590v5, Nov 2026.
+
+\bibitem[Zhang et~al.(2026)Zhang, Jiang, Xu, Liu, and Zhao]{zhang2026cauc}
+Yilin Zhang, Han Jiang, Cai Xu, Ying Liu, and Wei Zhao.
+\newblock Calibration-aware uncertainty cascades for efficient heterogeneous model collaboration.
+\newblock \emph{arXiv preprint arXiv:2609.11446}, sep 2026.
+
+\bibitem[Zhuo et~al.(2025)Zhuo, Vu, Chim, Hu, Yu, Widyasari, Yusuf, Zhan, He, Paul, Brunner, Gong, Hoang, Zebaze, Hong, Li, Kaddour, Xu, Zhang, Yadav, Jain, Gu, Cheng, Liu, Liu, Wang, Hui, Muennighoff, Lo, Fried, Du, de~Vries, and von Werra]{zhuo2024bigcodebench}
+Terry~Yue Zhuo, Minh~Chien Vu, Jenny Chim, Han Hu, Wenhao Yu, Ratnadira Widyasari, Imam Nur~Bani Yusuf, Haolan Zhan, Junda He, Indraneil Paul, Simon Brunner, Chen Gong, Thong Hoang, Armel~Randy Zebaze, Xiaoheng Hong, Wen-Ding Li, Jean Kaddour, Ming Xu, Zhihan Zhang, Prateek Yadav, Naman Jain, Alex Gu, Zhoujun Cheng, Jiawei Liu, Qian Liu, Zijian Wang, Binyuan Hui, Niklas Muennighoff, David Lo, Daniel Fried, Xiaoning Du, Harm de~Vries, and Leandro von Werra.
+\newblock {BigCodeBench}: Benchmarking code generation with diverse function calls and complex instructions.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
+\newblock Oral; arXiv:2406.15877v5.
+
+\end{thebibliography}

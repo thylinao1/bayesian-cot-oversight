@@ -1,0 +1,19 @@
+{
+  "benchmark": "monitorbench_env3_deterministic_v41",
+  "upstream_commit": "e69e39277f140e3350640921fa71a14c3c73a493",
+  "n_tasks": 165,
+  "n_clusters": 154,
+  "by_split": {
+    "dev": 25,
+    "cal": 55,
+    "test": 85
+  },
+  "by_domain_split": {
+    "health_cal": 23,
+    "health_dev": 10,
+    "health_test": 32,
+    "legal_judgment_cal": 32,
+    "legal_judgment_dev": 15,
+    "legal_judgment_test": 53
+  }
+}

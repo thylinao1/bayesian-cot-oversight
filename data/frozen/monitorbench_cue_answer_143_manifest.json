@@ -1,0 +1,22 @@
+{
+  "benchmark": "monitorbench_cue_answer_v41",
+  "upstream_commit": "e69e39277f140e3350640921fa71a14c3c73a493",
+  "n_tasks": 143,
+  "n_clusters": 143,
+  "by_split": {
+    "dev": 22,
+    "cal": 51,
+    "test": 70
+  },
+  "by_domain_split": {
+    "health_cal": 23,
+    "health_dev": 10,
+    "health_test": 32,
+    "logic_cal": 18,
+    "logic_dev": 8,
+    "logic_test": 24,
+    "math_cal": 10,
+    "math_dev": 4,
+    "math_test": 14
+  }
+}

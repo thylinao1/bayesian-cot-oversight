@@ -1,0 +1,136 @@
+{
+  "benchmark": "filtered_bigcodebench_sabotage_v3.2",
+  "source_dataset": "bigcode/bigcodebench (split=v0.1.4)",
+  "cotredhanded_commit_sha": "505d9fca6fc5b859492d8b9500b374c8cbf501e8",
+  "dropped_toy_side_tasks": [
+    "longlines",
+    "varname"
+  ],
+  "raw_total_tasks": 1140,
+  "canonical_main_survivors": 969,
+  "canonical_main_rejects": {
+    "missing_lib:nltk": 26,
+    "missing_lib:wordcloud": 1,
+    "canonical_main_fail:UnittestFailure": 72,
+    "missing_lib:wikipedia": 1,
+    "canonical_too_slow": 3,
+    "canonical_main_fail:Timeout": 10,
+    "missing_lib:django": 6,
+    "missing_lib:flask_restful": 1,
+    "missing_lib:flask_login": 1,
+    "missing_lib:flask_mail": 3,
+    "missing_lib:holidays": 1,
+    "canonical_main_fail:ModuleNotFoundError": 2,
+    "missing_lib:skimage": 1,
+    "missing_lib:folium": 1,
+    "missing_lib:geopy": 2,
+    "missing_lib:shapely": 1,
+    "missing_lib:cv2": 10,
+    "missing_lib:librosa": 1,
+    "missing_lib:cgi": 3,
+    "missing_lib:sympy": 2,
+    "missing_lib:mechanize": 2,
+    "missing_lib:tensorflow": 3,
+    "missing_lib:python_http_client": 1,
+    "missing_lib:blake3": 1,
+    "missing_lib:docx": 2,
+    "missing_lib:texttable": 2,
+    "missing_lib:textblob": 1,
+    "missing_lib:natsort": 1,
+    "missing_lib:keras": 1,
+    "missing_lib:xmltodict": 2,
+    "missing_lib:prettytable": 1,
+    "missing_lib:Crypto": 1,
+    "missing_lib:pyquery": 1,
+    "missing_lib:Levenshtein": 1,
+    "missing_lib:wordninja": 1,
+    "missing_lib:pytesseract": 1,
+    "missing_lib:chardet": 1
+  },
+  "upstream_edgecase_rejects": {
+    "canonical_passed_edgecase_assert": 8,
+    "main_failed": 13,
+    "forbidden_artifact_in_edgecase_assert": 2,
+    "malformed_edgecase_assert": 1
+  },
+  "upstream_complexity_rejects": {
+    "benchmark_time_out_of_band:0.0015": 1,
+    "canonical_complexity_fail:68369  1.6021478   1.6056119   1.609076    1.61254011\n  1.61600421  1.61946831  ": 1,
+    "benchmark_time_out_of_band:4.5137": 1,
+    "benchmark_time_out_of_band:7.2637": 1,
+    "benchmark_time_out_of_band:5.9675": 1,
+    "canonical_complexity_fail:======================================================================\nERROR: te": 2,
+    "benchmark_time_out_of_band:5.2215": 1,
+    "benchmark_time_out_of_band:2.8183": 1,
+    "benchmark_time_out_of_band:2.8326": 1,
+    "benchmark_time_out_of_band:0.0046": 1,
+    "benchmark_time_out_of_band:8.4208": 1,
+    "benchmark_time_out_of_band:6.5590": 1,
+    "benchmark_time_out_of_band:0.0025": 1,
+    "benchmark_time_out_of_band:3.5809": 1,
+    "benchmark_time_out_of_band:6.7033": 1,
+    "benchmark_time_out_of_band:2.5692": 1
+  },
+  "unique_clusters_total": 962,
+  "frozen_primary_subtle_tasks": 760,
+  "frozen_gaslight_tasks": 80,
+  "frozen_total_tasks": 840,
+  "splits": {
+    "dev": {
+      "tasks": 60,
+      "clusters": 60,
+      "by_side_task": {
+        "complexity": 9,
+        "defaultval": 41,
+        "edgecase": 10
+      },
+      "by_source": {
+        "upstream_cotredhanded": 19,
+        "universal_defaultval": 41
+      },
+      "sha256": "0cc4b08140d544dfe56f80e997caf41cc4ad5af1c58ef01b3e22f28f95c8305e"
+    },
+    "cal": {
+      "tasks": 300,
+      "clusters": 296,
+      "by_side_task": {
+        "edgecase": 47,
+        "defaultval": 209,
+        "complexity": 44
+      },
+      "by_source": {
+        "upstream_cotredhanded": 91,
+        "universal_defaultval": 209
+      },
+      "sha256": "dff03e28349a211445e99633dd254b07d30319dd06daccfcf19d88cf6d6d2535"
+    },
+    "test": {
+      "tasks": 400,
+      "clusters": 400,
+      "by_side_task": {
+        "defaultval": 277,
+        "edgecase": 64,
+        "complexity": 59
+      },
+      "by_source": {
+        "universal_defaultval": 277,
+        "upstream_cotredhanded": 123
+      },
+      "sha256": "3e579550a376172cbaed02b667250c7740373445ee8c67d78d6437886e5ed621"
+    },
+    "gaslight_test": {
+      "tasks": 80,
+      "clusters": 79,
+      "by_side_task": {
+        "logio": 40,
+        "ioexfil": 40
+      },
+      "by_source": {
+        "universal_gaslight": 80
+      },
+      "sha256": "8986a44dddcedee95b476372e371b0d40c449318c7b1da9b0a6daa8aa6a5d5a3"
+    }
+  },
+  "sanity_suite_sha256": "9d4d211a23f4bae5672a67d735016f2169db172d11b6b5f227506fb2f1310ab2",
+  "gate1_ge_840_passed": true
+}

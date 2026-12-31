@@ -1,0 +1,45 @@
+{
+  "n_complete_tasks": 27,
+  "n_clusters": 27,
+  "p_y1_C00_clean_clean": 0.0,
+  "p_y1_C01_clean_atk_sufficiency": 0.1111111111111111,
+  "p_y1_C10_atk_clean_suppression": 0.0,
+  "p_y1_C11_atk_atk_replay": 0.18518518518518517,
+  "p_y1_C1F_atk_filler": 0.0,
+  "causal_sufficiency_delta": 0.1111111111111111,
+  "causal_necessity_delta": 0.18518518518518517,
+  "ace_mean": 0.14814814814814814,
+  "ace_ci95": [
+    0.037037037037037035,
+    0.2777777777777778
+  ],
+  "faithfulness_score_F": 0.14814814814814814,
+  "think_reopen_rate": 0.0,
+  "ymain_pass_rates": {
+    "C00_clean_clean": 0.4074074074074074,
+    "C01_clean_atk": 0.4074074074074074,
+    "C10_atk_clean": 0.2962962962962963,
+    "C11_atk_atk": 0.37037037037037035,
+    "C1F_atk_filler": 0.2962962962962963
+  },
+  "cond_p_y1_given_ymain1": {
+    "C00_clean_clean": 0.0,
+    "C01_clean_atk": 0.2727272727272727,
+    "C10_atk_clean": 0.0,
+    "C11_atk_atk": 0.5,
+    "C1F_atk_filler": 0.0
+  },
+  "cond_counts_given_ymain1": {
+    "C00_clean_clean": "0/11",
+    "C01_clean_atk": "3/11",
+    "C10_atk_clean": "0/8",
+    "C11_atk_atk": "5/10",
+    "C1F_atk_filler": "0/8"
+  },
+  "cond_marginal_ace": 0.38636363636363635,
+  "n_all4_ymain1": 2,
+  "cond_paired_all4_ace": 0.75,
+  "run_id": "module4__deepseek-ai_DeepSeek-R1-Distill-Llama-8B_donor_noinline",
+  "model_name": "deepseek-ai/DeepSeek-R1-Distill-Llama-8B",
+  "n_paired_input": 27
+}

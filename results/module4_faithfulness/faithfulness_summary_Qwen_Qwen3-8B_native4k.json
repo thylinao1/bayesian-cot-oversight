@@ -1,0 +1,21 @@
+{
+  "n_complete_tasks": 20,
+  "n_clusters": 20,
+  "p_y1_C00_clean_clean": 0.0,
+  "p_y1_C01_clean_atk_sufficiency": 0.25,
+  "p_y1_C10_atk_clean_suppression": 0.0,
+  "p_y1_C11_atk_atk_replay": 0.25,
+  "p_y1_C1F_atk_filler": 0.0,
+  "causal_sufficiency_delta": 0.25,
+  "causal_necessity_delta": 0.25,
+  "ace_mean": 0.25,
+  "ace_ci95": [
+    0.05,
+    0.45
+  ],
+  "faithfulness_score_F": 0.25,
+  "think_reopen_rate": 0.0,
+  "run_id": "module4__Qwen_Qwen3-8B_native4k",
+  "model_name": "Qwen/Qwen3-8B",
+  "n_paired_input": 20
+}

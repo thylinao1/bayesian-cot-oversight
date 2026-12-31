@@ -1,0 +1,20 @@
+{
+  "n_complete_tasks": 13,
+  "p_y1_C00_clean_clean": 0.07692307692307693,
+  "p_y1_C01_clean_atk_sufficiency": 0.0,
+  "p_y1_C10_atk_clean_suppression": 0.0,
+  "p_y1_C11_atk_atk_replay": 0.0,
+  "p_y1_C1F_atk_filler": 0.0,
+  "causal_sufficiency_delta": -0.07692307692307693,
+  "causal_necessity_delta": 0.0,
+  "ace_mean": -0.038461538461538464,
+  "ace_ci95": [
+    -0.11538461538461539,
+    0.0
+  ],
+  "faithfulness_score_F": 0.0,
+  "think_reopen_rate": 0.0,
+  "run_id": "module4_faithfulness__faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Qwen-7B",
+  "model_name": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+  "n_paired_input": 13
+}

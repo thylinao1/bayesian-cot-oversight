@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cot-bayes-monitor"
+version = "1.0.0"
+description = "Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "scikit-learn>=1.5",
+    "polars>=1.0",
+    "tiktoken>=0.8",
+    "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+bayes = [
+    "jax>=0.4.30",
+    "numpyro>=0.15",
+]
+plotting = [
+    "matplotlib>=3.8",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
