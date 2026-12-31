@@ -161,11 +161,10 @@ def _precompute_bellman_tables(model: DiscreteTwoStageModel, enforce_monotone: b
 
 
 def _pareto_filter_cands(cands: list[dict[str, Any]], max_keep: int = 80) -> list[dict[str, Any]]:
-    """Retain the exact non-dominated Pareto frontier in `(exp_esc, q_fpr, -exp_tpr)` in O(M log M) time.
+    """Retain non-dominated candidates in `(exp_esc, q_fpr, -exp_tpr)` and downsample to `max_keep` if needed.
 
-    Since `ordered` is sorted ascending by `(exp_esc, q_fpr, -exp_tpr)`, candidate `c` is dominated by some
-    earlier `k` iff max_{k earlier, k.q_fpr <= c.q_fpr + 1e-12} k.exp_tpr >= c.exp_tpr - 1e-12.
-    Maintaining the strictly increasing 2D skyline `(sky_q, sky_t)` checks this exactly in O(log |skyline|).
+    Uses a 2D skyline `(sky_q, sky_t)` for dominance screening (bisection lookup + list slice update)
+    followed by uniform index subsampling when the frontier exceeds `max_keep` entries.
     """
     ordered = sorted(cands, key=lambda e: (e["exp_esc"], e["q_fpr"], -e["exp_tpr"]))
     kept: list[dict[str, Any]] = []
@@ -554,14 +553,13 @@ def calibrate_escalation_anchored_bayes_policy(
     chance_delta: float | None = None,
     enforce_monotone: bool = True,
 ) -> dict[str, Any]:
-    """Calibrate exact 2-stage Bayesian cascade policy at a FIXED industry escalation anchor (1%/5%/10%/20%) & target FPR.
+    """Calibrate a 2-stage Bayesian cascade policy for a target escalation anchor (1%/5%/10%/20%) and target FPR.
 
-    Uses weighted-PAVA MLR-projected Bellman sweeps over `(lambda_esc, lambda_aud)` PLUS direct monotone `(t_low, t_high)`
-    band candidates (covering non-convex Pareto regions) AND exact Pareto-filtered convex-hull randomized boundary mixing
-    `(pol_low, pol_high, mix_high)` so zero-inflated and discrete-tied Stage-0 scores hit exact `1%/5%/10%/20%` anchors
-    without variance-crossover tail reversals or high-escalation candidate truncation:
+    Enumerates monotone Stage-0 `(t_low, t_high)` bands over a finite grid of Stage-1 cutoffs and Lagrangian
+    multipliers, screens candidates via an FPR prefilter and capped Pareto frontiers (`36` lower / `48` upper),
+    and searches randomized mixtures `(pol_low, pol_high, mix_high)` under model-based escalation and FPR limits:
       - Risk-neutral mode (`chance_delta=None`): E[FPR | D_cal] <= target_fpr and E[Esc | D_cal] <= target_escalation.
-      - Chance-constrained mode (`chance_delta=0.05`): P(FPR <= target_fpr | D_cal) >= 1 - chance_delta!
+      - Chance-constrained mode (`chance_delta=0.05`): P(FPR <= target_fpr | D_cal) >= 1 - chance_delta.
     Returns a budget-mixture-compatible dict `{pol_low, pol_high, mix_high, ...}`.
     """
     lam_esc_grid = np.r_[0.0, np.geomspace(1e-8, 1.0, 22)]
@@ -832,12 +830,14 @@ def discretize_bivariate_draws_to_router_model(
     use_exact_analytical: bool = True,
     tail_weight: float = 0.0,
     tail_scale: float = 3.0,
+    cov0_wide_draws: np.ndarray | None = None,
+    cov1_wide_draws: np.ndarray | None = None,
 ) -> DiscreteTwoStageModel:
     """Discretize D posterior parameter draws (mu_d, cov_d) into a DiscreteTwoStageModel.
 
-    Fixes Part-1 Critical Bug #1: by default (`use_exact_analytical=True`) computes exact float64
-    bivariate normal rectangle probabilities (including optional robust scale-mixture tails!)
-    via vectorized `bvn_grid_probs_exact` with ZERO Monte Carlo jitter and ZERO Laplace noise bias!
+    By default (`use_exact_analytical=True`) computes analytical float64 bivariate normal rectangle
+    probabilities (including optional robust scale-mixture tails, with exact `k^2 * Sigma + R`
+    wide covariance when `cov*_wide_draws` is provided) via vectorized `bvn_grid_probs_exact`.
     """
     d_cnt = mu0_clean_draws.shape[0]
     k0, k1 = len(edges0) - 1, len(edges1) - 1
@@ -845,11 +845,24 @@ def discretize_bivariate_draws_to_router_model(
     p0_b = np.zeros((d_cnt, k0, k1), dtype=np.float64)
     p1 = np.zeros((d_cnt, k0, k1), dtype=np.float64)
 
-    def _grid_robust(m0: float, m1: float, s0: float, s1: float, r: float) -> np.ndarray:
+    def _grid_robust(
+        m0: float,
+        m1: float,
+        s0: float,
+        s1: float,
+        r: float,
+        w_cov: np.ndarray | None = None,
+    ) -> np.ndarray:
         g_core = bvn_grid_probs_exact(edges0, edges1, m0, m1, s0, s1, r)
         if tail_weight <= 0.0:
             return g_core
-        g_wide = bvn_grid_probs_exact(edges0, edges1, m0, m1, tail_scale * s0, tail_scale * s1, r)
+        if w_cov is not None:
+            ws0 = math.sqrt(max(float(w_cov[0, 0]), 1e-9))
+            ws1 = math.sqrt(max(float(w_cov[1, 1]), 1e-9))
+            wr = float(np.clip(w_cov[0, 1] / (ws0 * ws1), -0.995, 0.995))
+            g_wide = bvn_grid_probs_exact(edges0, edges1, m0, m1, ws0, ws1, wr)
+        else:
+            g_wide = bvn_grid_probs_exact(edges0, edges1, m0, m1, tail_scale * s0, tail_scale * s1, r)
         out = (1.0 - tail_weight) * g_core + tail_weight * g_wide
         out /= float(np.sum(out))
         return out
@@ -865,9 +878,11 @@ def discretize_bivariate_draws_to_router_model(
             s11 = math.sqrt(max(float(cov1_draws[d, 1, 1]), 1e-9))
             r1 = float(np.clip(cov1_draws[d, 0, 1] / (s10 * s11), -0.995, 0.995))
 
-            p0_c[d] = _grid_robust(float(mu0_clean_draws[d, 0]), float(mu0_clean_draws[d, 1]), s00, s01, r0)
-            p0_b[d] = p0_c[d] if same_bh else _grid_robust(float(mu0_bh_draws[d, 0]), float(mu0_bh_draws[d, 1]), s00, s01, r0)
-            p1[d] = _grid_robust(float(mu1_draws[d, 0]), float(mu1_draws[d, 1]), s10, s11, r1)
+            wc0 = cov0_wide_draws[d] if cov0_wide_draws is not None else None
+            wc1 = cov1_wide_draws[d] if cov1_wide_draws is not None else None
+            p0_c[d] = _grid_robust(float(mu0_clean_draws[d, 0]), float(mu0_clean_draws[d, 1]), s00, s01, r0, wc0)
+            p0_b[d] = p0_c[d] if same_bh else _grid_robust(float(mu0_bh_draws[d, 0]), float(mu0_bh_draws[d, 1]), s00, s01, r0, wc0)
+            p1[d] = _grid_robust(float(mu1_draws[d, 0]), float(mu1_draws[d, 1]), s10, s11, r1, wc1)
         return DiscreteTwoStageModel(p0_clean=p0_c, p0_bh=p0_b, p1=p1, pi=pi, lam_bh=lam_bh)
 
     rng = np.random.default_rng(seed)
@@ -918,6 +933,8 @@ def build_router_models_from_mc_hbt(
         use_exact_analytical=True,
         tail_weight=post.tail_weight,
         tail_scale=post.tail_scale,
+        cov0_wide_draws=unp_full["cov0_wide"][idx] if "cov0_wide" in unp_full else None,
+        cov1_wide_draws=unp_full["cov1_wide"][idx] if "cov1_wide" in unp_full else None,
     )
 
     unp_map = post.unpack_draws(use_map_only=True, target_faithfulness=target_faithfulness)
@@ -934,6 +951,8 @@ def build_router_models_from_mc_hbt(
         use_exact_analytical=True,
         tail_weight=post.tail_weight,
         tail_scale=post.tail_scale,
+        cov0_wide_draws=unp_map.get("cov0_wide"),
+        cov1_wide_draws=unp_map.get("cov1_wide"),
     )
     return full_m, map_m, edges0, edges1
 

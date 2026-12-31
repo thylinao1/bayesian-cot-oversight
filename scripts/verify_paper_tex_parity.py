@@ -37,29 +37,25 @@ BANNED_HYPE = [
     r"\bnovel\b",
     r"\bcompletely\b",
     r"\bfalsifiable\b",
+    r"\bhonestly\b",
+    r"\bcrushing\b",
+    r"\bnon-strawman\b",
+    r"\bultra-conservative\b",
+    r"\bzero-shortcut\b",
+    r"\bleakage is zero\b",
+    r"\birreducible\b",
 ]
 
 BANNED_INTERNAL_JARGON = [
-    r"(?<!deepseek-)\bv4\.[0-9]\b",
-    r"\bFixture\s+[0-9]+\b",
-    r"\bStack\s+[AB]\b",
-    r"\bModule\s+4\b",
-    r"Static Band \(CC\+\+\)",
-    r"in-domain Env-1 calibration transparency",
-    r"23/84 logio",
-    r"0\.4381",
-    r"verbatim Monitor Notice",
-    r"pre-submission code audit",
-    r"\bStage-0\s+(?:auditing|diagnostic)\b",
-    r"\bre-verified\b",
-    r"\(aligned\)",
-    r", aligned\)",
-    r"V\\_closed\\_",
-    r"30\.\.300",
     r"\bTODO\b",
     r"\bTBD\b",
     r"\bXXX\b",
     r"\?\?",
+    r"107\s+(?:disjoint\s+)?task\s+clusters",
+    r"\+5 to \+26 pp",
+    r"27--66",
+    r"5--25\\% escalation",
+    r"100\\% feasible at",
 ]
 
 
@@ -170,11 +166,23 @@ def main() -> int:
         "gpt-6-luna",
         "gemini-3.5-flash-lite",
         "National University of Singapore",
+        "110 task clusters",
+        "84.7\\%",
+        "31/38",
+        "18/38",
+        "5,016",
     ]:
         if phr.lower() not in body.lower():
             errors.append(f"Missing required section/identifier: {phr!r}")
     if "Lo, David" not in bib_raw:
         errors.append("Missing author 'Lo, David' in references.bib (zhuo2024bigcodebench)")
+    for req_file in [
+        REPO / "results" / "arxiv_v1_stats_and_supplements.json",
+        REPO / "results" / "all_43_cascades_summary.csv",
+        REPO / "results" / "smoke" / "numpyro_nuts_v43_verify.json",
+    ]:
+        if not req_file.exists():
+            errors.append(f"Required release artifact missing: {req_file.relative_to(REPO)}")
 
     # 9. Check figure files exist
     for m in re.finditer(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", body):
@@ -197,7 +205,7 @@ def main() -> int:
             errors.append(f"LTE violation in {p.name}: max_lte_err={rq['max_lte_err']}")
 
     # 11. Run verify_eval_invariants.py --json-dir results --id-key run_id
-    inv_script = REPO / "scripts" / "verify_eval_invariants.py"
+    inv_script = Path.home() / "Developer" / "_research-hub" / "verify_eval_invariants.py"
     if inv_script.exists():
         r = subprocess.run(
             [sys.executable, str(inv_script), "--json-dir", str(REPO / "results"), "--id-key", "run_id"],

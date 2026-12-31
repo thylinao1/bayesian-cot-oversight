@@ -2026,3 +2026,48 @@ def test_fixture35_audit_20261230_regressions():
     lens_sig = np.repeat(np.linspace(100, 2000, 20), 2) + 50.0 * y_wt
     wt_res = compute_within_task_length_auroc(lens_sig, y_wt, tids, n_shuffles=200, seed=35)
     assert wt_res["within_task_folded_auroc"] == 1.0 and wt_res["perm_p_value"] < 0.01
+
+
+def test_nuts_adapter_wide_covariance_adds_random_effects_outside_tail_scale() -> None:
+    """Verify wide component uses exact k^2*Sigma + R (not k^2*(Sigma + R)) when random effects are marginalized."""
+    from cot_bayes_monitor.bayes_models import CueTransform
+    from cot_bayes_monitor.mcmc_numpyro import numpyro_to_mc_hbt_posterior
+
+    sd0 = np.array([[1.0, 0.8]], dtype=np.float64)
+    sd1 = np.array([[1.2, 0.9]], dtype=np.float64)
+    rho0 = np.array([0.4], dtype=np.float64)
+    rho1 = np.array([0.5], dtype=np.float64)
+    tau_sh = np.array([[0.3, 0.25]], dtype=np.float64)
+    tau_dev = np.array([[[0.2, 0.15], [0.1, 0.2]]], dtype=np.float64)
+    tau_task = np.array([0.4], dtype=np.float64)
+    nuts_res = {
+        "use_bh": False,
+        "use_faithfulness": False,
+        "lam_bh_default": 0.0,
+        "tail_weight": 0.02,
+        "tail_scale": 3.0,
+        "samples": {
+            "mu0_clean": np.array([[-1.0, -0.8]], dtype=np.float64),
+            "mu1": np.array([[1.0, 1.2]], dtype=np.float64),
+            "sd0": sd0,
+            "sd1": sd1,
+            "rho0": rho0,
+            "rho1": rho1,
+            "tau_sh": tau_sh,
+            "tau_dev": tau_dev,
+            "tau_task": tau_task,
+        },
+    }
+    t0 = CueTransform(is_continuous=False, c_floor=-2.646, c_ceil=2.646)
+    t1 = CueTransform(is_continuous=False, c_floor=-2.646, c_ceil=2.646)
+    post = numpyro_to_mc_hbt_posterior(nuts_res, t0=t0, t1=t1, n_cal=100, n_clusters=20)
+    unp = post.unpack_draws(use_map_only=False)
+    assert "cov0_wide" in unp and "cov1_wide" in unp
+
+    sh0 = tau_sh[0, 0] ** 2 + tau_task[0] ** 2
+    r0 = np.array([[sh0 + tau_dev[0, 0, 0] ** 2, sh0], [sh0, sh0 + tau_dev[0, 0, 1] ** 2]])
+    sig0 = np.array([[sd0[0, 0] ** 2, rho0[0] * sd0[0, 0] * sd0[0, 1]], [rho0[0] * sd0[0, 0] * sd0[0, 1], sd0[0, 1] ** 2]])
+    np.testing.assert_allclose(unp["cov0"][0], sig0 + r0, atol=1e-12)
+    np.testing.assert_allclose(unp["cov0_wide"][0], 9.0 * sig0 + r0, atol=1e-12)
+    # Confirm it is strictly distinct from the buggy 9*(Sigma + R) formula
+    assert np.max(np.abs(unp["cov0_wide"][0] - 9.0 * (sig0 + r0))) > 1.0

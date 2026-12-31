@@ -1,0 +1,82 @@
+{
+  "run_id": "smoke__numpyro_nuts_v43_verify",
+  "all_diagnostics_pass": true,
+  "regimes": [
+    {
+      "regime": "bounded_tobit_level3_faithfulness",
+      "elapsed_s": 489.16,
+      "n_cal": 300,
+      "max_rhat": 1.00416,
+      "min_ess_bulk": 1414.3,
+      "n_divergences": 0,
+      "diagnostics_pass": true,
+      "nuts_brier_pi1e2": 0.009236,
+      "laplace_brier_pi1e2": 0.009277,
+      "nuts_nll_pi1e2": 0.045769,
+      "laplace_nll_pi1e2": 0.047386,
+      "nuts_vs_laplace_prob_mad": 0.00443,
+      "mu0_clean_mean": [
+        -0.84,
+        -1.324
+      ],
+      "mu1_mean": [
+        0.537,
+        1.145
+      ],
+      "rho0_mean": 0.388,
+      "rho1_mean": 0.475,
+      "gamma_faith_mean": 1.349,
+      "gamma_faith_sd": 0.575,
+      "lambda_faith_mean": -0.181,
+      "lambda_faith_sd": 0.331
+    },
+    {
+      "regime": "stack_b_continuous_probe_to_tobit",
+      "elapsed_s": 132.52,
+      "n_cal": 225,
+      "max_rhat": 1.00147,
+      "min_ess_bulk": 2659.3,
+      "n_divergences": 0,
+      "diagnostics_pass": true,
+      "nuts_brier_pi1e2": 0.00856,
+      "laplace_brier_pi1e2": 0.008605,
+      "nuts_nll_pi1e2": 0.036992,
+      "laplace_nll_pi1e2": 0.037452,
+      "nuts_vs_laplace_prob_mad": 0.0055,
+      "mu0_clean_mean": [
+        -0.506,
+        -1.181
+      ],
+      "mu1_mean": [
+        0.852,
+        1.163
+      ],
+      "rho0_mean": 0.448,
+      "rho1_mean": 0.483
+    },
+    {
+      "regime": "fleet_to_target_n30_transfer",
+      "elapsed_s": 96.46,
+      "n_cal": 30,
+      "max_rhat": 1.00269,
+      "min_ess_bulk": 2458.1,
+      "n_divergences": 0,
+      "diagnostics_pass": true,
+      "nuts_brier_pi1e2": 0.009058,
+      "laplace_brier_pi1e2": 0.008922,
+      "nuts_nll_pi1e2": 0.040193,
+      "laplace_nll_pi1e2": 0.040847,
+      "nuts_vs_laplace_prob_mad": 0.00845,
+      "mu0_clean_mean": [
+        -1.022,
+        -1.383
+      ],
+      "mu1_mean": [
+        0.635,
+        0.875
+      ],
+      "rho0_mean": 0.281,
+      "rho1_mean": 0.721
+    }
+  ]
+}

@@ -1,9 +1,15 @@
-\begin{thebibliography}{20}
+\begin{thebibliography}{25}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Angelopoulos et~al.(2024)Angelopoulos, Bates, Fisch, Lei, and Schuster]{angelopoulos2024conformal}
+Anastasios~N. Angelopoulos, Stephen Bates, Adam Fisch, Lihua Lei, and Tal Schuster.
+\newblock Conformal risk control.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2024.
+\newblock arXiv:2208.02814.
 
 \bibitem[Arike et~al.(2026)Arike, Moreno, Subramani, Biswas, and Ward]{arike2026information}
 Rauno Arike, Raja~Mehta Moreno, Rohan Subramani, Shubhorup Biswas, and Francis~Rhys Ward.
@@ -21,6 +27,11 @@ Benjamin Arnav, Pablo Bernabeu-P{\'e}rez, Nathan Helm-Burger, Tim Kostolansky, H
 Bowen Baker, Joost Huizinga, Leo Gao, Zehao Dou, Melody~Y. Guan, Aleksander Madry, Wojciech Zaremba, Jakub Pachocki, and David Farhi.
 \newblock Monitoring reasoning models for misbehavior and the risks of promoting obfuscation.
 \newblock \emph{arXiv preprint arXiv:2503.11926}, mar 2025.
+
+\bibitem[Barlow et~al.(1972)Barlow, Bartholomew, Bremner, and Brunk]{barlow1972statistical}
+Richard~E. Barlow, David~J. Bartholomew, J.~M. Bremner, and H.~D. Brunk.
+\newblock \emph{Statistical Inference under Order Restrictions: The Theory and Application of Isotonic Regression}.
+\newblock John Wiley \& Sons, London, 1972.
 
 \bibitem[Bates et~al.(2021)Bates, Angelopoulos, Lei, Malik, and Jordan]{bates2021distribution}
 Stephen Bates, Anastasios Angelopoulos, Lihua Lei, Jitendra Malik, and Michael Jordan.
@@ -49,6 +60,16 @@ Shubhrangshu Debsarkar and Valmik Nahata.
 \newblock Simple features beat most {AI} control monitors.
 \newblock In \emph{NeurIPS 2026 Workshop on Self-Evolving Diversity-Driven Search for Robust AI Systems (EvoRobust)}, 2026.
 \newblock arXiv:2610.41713v1.
+
+\bibitem[Hoffman and Gelman(2014)]{hoffman2014nuts}
+Matthew~D. Hoffman and Andrew Gelman.
+\newblock The {No-U-Turn} sampler: Adaptively setting path lengths in {Hamiltonian Monte Carlo}.
+\newblock \emph{Journal of Machine Learning Research}, 15\penalty0 (47):\penalty0 1593--1623, 2014.
+
+\bibitem[Holm(1979)]{holm1979simple}
+Sture Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6\penalty0 (2):\penalty0 65--70, 1979.
 
 \bibitem[Hua et~al.(2025)Hua, Baskerville, Lemoine, Hopman, Bhatt, and Tracy]{hua2025combining}
 Tim~Tian Hua, James Baskerville, Henri Lemoine, Mia Hopman, Aryan Bhatt, and Tyler Tracy.
@@ -102,6 +123,12 @@ Shikhar Shiromani and Leo Richter.
 \newblock A false average: Pooled {CoT}-monitor accuracy conceals a reasoning-dependent fragility.
 \newblock In \emph{NeurIPS 2026 Workshop on Agents in the Wild: Safety, Security, and Beyond (AIWILD)}, 2026.
 \newblock arXiv:2608.00583v5.
+
+\bibitem[Tobin(1958)]{tobin1958estimation}
+James Tobin.
+\newblock Estimation of relationships for limited dependent variables.
+\newblock \emph{Econometrica}, 26\penalty0 (1):\penalty0 24--36, 1958.
+\newblock \doi{10.2307/1907382}.
 
 \bibitem[Wang et~al.(2026)Wang, Sun, Ko, Talati, Gong, Li, Yu, Yu, Shen, Jolly, and Zhang]{wang2026monitorbench}
 Han Wang, Yifan Sun, Brian Ko, Mann Talati, Jiawen Gong, Zimeng Li, Naicheng Yu, Xucheng Yu, Wei Shen, Vedant Jolly, and Huan Zhang.

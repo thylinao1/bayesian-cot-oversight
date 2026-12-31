@@ -8,7 +8,7 @@ import numpy as np
 
 from cot_bayes_monitor.bayes_models import CueTransform, MCHBTPosterior
 
-# 64-pt quadratically clustered Gauss-Legendre on [hi - 15, hi] (max err < 5e-8 across [-6, 6]^2, |rho| <= 0.95)
+# 64-pt quadratically clustered Gauss-Legendre on [hi - 15, hi] (abs err ~1e-7 across typical values, up to ~3e-7 near |rho|=0.96)
 _GL_NODES_NP, _GL_WEIGHTS_NP = np.polynomial.legendre.leggauss(64)
 _GL_U_NP = 0.5 * (_GL_NODES_NP + 1.0)
 _GL_U2_NP = _GL_U_NP**2
@@ -400,19 +400,39 @@ def numpyro_to_mc_hbt_posterior(
 
     d_cnt = idx.size
     n_p = 14 if use_faith else 12
+    k_tail = float(nuts_res.get("tail_scale", 3.0))
+    k2 = k_tail ** 2
     th_draws = np.empty((d_cnt, n_p), dtype=np.float64)
+    th_draws_wide = np.empty((d_cnt, n_p), dtype=np.float64)
     for d in range(d_cnt):
         sh0 = tau_sh[d, 0] ** 2 + tau_task[d] ** 2
         sh1 = tau_sh[d, 1] ** 2 + tau_task[d] ** 2
-        c0_00 = sd0[d, 0] ** 2 + sh0 + tau_dev[d, 0, 0] ** 2
-        c0_11 = sd0[d, 1] ** 2 + sh0 + tau_dev[d, 0, 1] ** 2
+        r0_00 = sh0 + tau_dev[d, 0, 0] ** 2
+        r0_11 = sh0 + tau_dev[d, 0, 1] ** 2
+        r1_00 = sh1 + tau_dev[d, 1, 0] ** 2
+        r1_11 = sh1 + tau_dev[d, 1, 1] ** 2
+
+        # Core marginalized covariance: Sigma + R
+        c0_00 = sd0[d, 0] ** 2 + r0_00
+        c0_11 = sd0[d, 1] ** 2 + r0_11
         c0_01 = rho0[d] * sd0[d, 0] * sd0[d, 1] + sh0
         r0_m = float(np.clip(c0_01 / max(np.sqrt(c0_00 * c0_11), 1e-12), -0.995, 0.995))
 
-        c1_00 = sd1[d, 0] ** 2 + sh1 + tau_dev[d, 1, 0] ** 2
-        c1_11 = sd1[d, 1] ** 2 + sh1 + tau_dev[d, 1, 1] ** 2
+        c1_00 = sd1[d, 0] ** 2 + r1_00
+        c1_11 = sd1[d, 1] ** 2 + r1_11
         c1_01 = rho1[d] * sd1[d, 0] * sd1[d, 1] + sh1
         r1_m = float(np.clip(c1_01 / max(np.sqrt(c1_00 * c1_11), 1e-12), -0.995, 0.995))
+
+        # Exact wide marginalized covariance: k^2 * Sigma + R (NOT k^2 * (Sigma + R))
+        w0_00 = k2 * (sd0[d, 0] ** 2) + r0_00
+        w0_11 = k2 * (sd0[d, 1] ** 2) + r0_11
+        w0_01 = k2 * rho0[d] * sd0[d, 0] * sd0[d, 1] + sh0
+        r0_w = float(np.clip(w0_01 / max(np.sqrt(w0_00 * w0_11), 1e-12), -0.995, 0.995))
+
+        w1_00 = k2 * (sd1[d, 0] ** 2) + r1_00
+        w1_11 = k2 * (sd1[d, 1] ** 2) + r1_11
+        w1_01 = k2 * rho1[d] * sd1[d, 0] * sd1[d, 1] + sh1
+        r1_w = float(np.clip(w1_01 / max(np.sqrt(w1_00 * w1_11), 1e-12), -0.995, 0.995))
 
         th_draws[d, 0:2] = mu0_c[d]
         th_draws[d, 2:4] = delta_bh[d]
@@ -421,11 +441,23 @@ def numpyro_to_mc_hbt_posterior(
         th_draws[d, 8:10] = np.log(np.sqrt([c1_00, c1_11]))
         th_draws[d, 10] = np.arctanh(r0_m)
         th_draws[d, 11] = np.arctanh(r1_m)
+
+        th_draws_wide[d, 0:2] = mu0_c[d]
+        th_draws_wide[d, 2:4] = delta_bh[d]
+        th_draws_wide[d, 4:6] = mu1[d]
+        th_draws_wide[d, 6:8] = np.log(np.sqrt([w0_00, w0_11]))
+        th_draws_wide[d, 8:10] = np.log(np.sqrt([w1_00, w1_11]))
+        th_draws_wide[d, 10] = np.arctanh(r0_w)
+        th_draws_wide[d, 11] = np.arctanh(r1_w)
         if use_faith:
             th_draws[d, 12] = float(s["gamma_faith"][idx[d]])
             th_draws[d, 13] = float(s["lambda_faith"][idx[d]])
+            th_draws_wide[d, 12] = th_draws[d, 12]
+            th_draws_wide[d, 13] = th_draws[d, 13]
 
+    # Note: for MCMC draws, `theta_map` stores the posterior draw mean (not penalized mode).
     theta_mean = np.mean(th_draws, axis=0)
+    theta_mean_wide = np.mean(th_draws_wide, axis=0)
     cov_post = np.cov(th_draws.T) if d_cnt > 1 else np.eye(n_p, dtype=np.float64) * 1e-4
     return MCHBTPosterior(
         has_stage1=True,
@@ -444,7 +476,9 @@ def numpyro_to_mc_hbt_posterior(
         use_bh=has_bh,
         lam_bh_default=float(nuts_res.get("lam_bh_default", 0.5 if has_bh else 0.0)),
         tail_weight=float(nuts_res.get("tail_weight", 0.02)),
-        tail_scale=float(nuts_res.get("tail_scale", 3.0)),
+        tail_scale=k_tail,
+        theta_draws_wide=th_draws_wide,
+        theta_map_wide=theta_mean_wide,
     )
 
 

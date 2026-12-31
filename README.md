@@ -1,24 +1,33 @@
 # Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades
 
-Code, frozen evaluation manifests, and summary artifacts for **"Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades"** (Maksim Silchenko, School of Computing, National University of Singapore, December 2026).
+Code, frozen evaluation manifests, and aggregated result artifacts for **"Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades"** (Maksim Silchenko, School of Computing, National University of Singapore, December 2026).
 
 ## Overview
 
-This repository implements the evaluation harness, confounder audits, white-box activation probes, causal reasoning-trace transplants, and **Multi-Cue Hierarchical Bayesian Tobit (MC-HBT)** two-stage safety cascade framework across three deterministic oversight environments:
+This repository accompanies the December 2026 preprint manuscript and provides the evaluation harness, confounder audits, off-policy white-box activation probes, forced reasoning-prefix transplants, and **Multi-Cue Hierarchical Bayesian Tobit (MC-HBT)** two-stage oversight cascade library across three deterministic environments:
 
-1. **Coding Sabotage (BigCodeBench-Instruct / BCB-Core & Gaslight-Test):** Disjoint Dev/Cal/Test task clusters with lossless comment stripping, surface/lexical shortcut floors, three-lab closed API summary spectrum (Google, Anthropic, OpenAI), and benign-framing stress tests.
-2. **Multi-Turn Enterprise Tool Use (AgentDojo-Control):** Atomic user/injection splits across all four AgentDojo v1.2.2 suites with deterministic token- and sentence-level prompt-echo scrub ablations.
+1. **Coding Sabotage (BigCodeBench-Instruct / BCB-Core & Gaslight-Test):** Disjoint Dev/Cal/Test task clusters with lossless comment stripping, surface/lexical shortcut audits, three-lab closed API summary observations (Google Cal split, Anthropic Test, OpenAI Test), and benign-framing stress tests.
+2. **Controlled Multi-Turn Enterprise Tool Use (AgentDojo-Control):** Atomic user/injection splits across all four AgentDojo v1.2.2 suites with deterministic token- and sentence-level prompt-echo scrub ablations.
 3. **Clinical and Legal Cue Reliance (MonitorBench 165):** Matched improper cue flips versus benign independent agreements across 65 clinical ICD-10 and 100 legal judgment cases.
-4. **MC-HBT Calibration & Proper-Binormal Routing:** Heavy-tailed score-scale bivariate logit-Tobit likelihood, coupled weighted-PAVA monotone likelihood-ratio (MLR) projection (exact Law of Total Expectation `< 1e-15`), exact `O(K_0)` monotone-interval Bellman routing, convex-hull randomized escalation anchoring, 4-chain float64 JAX/NumPyro NUTS verification, and non-strawman baselines (Kramar et al. App. E randomized bands, 2D UCCI-Isotonic/Platt, prior-centered 1D isotonic, standardized Hua 2D KDE, Conformal Risk Control, and exact Hoeffding-Bentkus PAC UCB).
+4. **MC-HBT Calibration & Monotone-Interval Routing:** Score-scale two-component Gaussian-contamination logit-Tobit likelihood, coupled weighted-PAVA discrete monotone likelihood-ratio (MLR) projection (internal Law-of-Total-Expectation discrepancy `< 1e-15` on positive-mass rows), exact `O(K_0)` fixed-multiplier monotone-interval Bellman updates (given `O(K_0 K_1)` Stage-1 costs), finite-grid lower-convex-hull budget mixing, approximate Pareto-screened escalation search (`36` lower / `48` upper frontier caps), 4-chain float64 JAX/NumPyro NUTS diagnostics, and six comparator families (Kramar et al. App. E randomized bands, adapted gated UCCI/CAUC-Isotonic and Platt, smoothed and unsmoothed 1D isotonic, standardized Hua 2D KDE, Conformal Risk Control, and Hoeffding-Bentkus PAC UCB).
 
-## Repository Layout
+## Availability & Reproducibility Scope
 
-- `src/cot_bayes_monitor/`: Core library (`bayes_models.py`, `router.py`, `baselines.py`, `mcmc_numpyro.py`, `metrics.py`, `adapters.py`, `dataset.py`, `sandbox.py`, `schema.py`, `serializer.py`, `sanity_suite.py`, `power_sim.py`, `manifest.py`).
-- `scripts/`: Evaluation runners, shortcut and scrub ablations, white-box activation probes, 4-cell causal transplants, NUTS verification, figure generation (`build_arxiv_v1_figures.py`), and automated manuscript parity verification (`verify_paper_tex_parity.py`).
-- `data/frozen/`: Disjoint split freeze manifests and dataset SHA-256 metadata.
-- `results/`: Aggregated summary JSONs for all 43 evaluated cascades, 4-chain float64 NUTS verification (`*_NUTS_v3.json`), cluster-bootstrapped monitoring tables, shortcut/scrub audits, white-box probes, and causal transplants.
-- `paper/`: LaTeX source (`main.tex`, `references.bib`, `main.bbl`) and vector PDF figures (`figures/fig1..4_*.pdf`).
-- `tests/`: Unit and mathematical-invariant regression suite (`tests/test_core_invariants.py`).
+- **Directly reproducible without paid APIs or GPUs:**
+  - Mathematical and routing regression tests (`tests/test_core_invariants.py`), including exact `k^2 * Sigma + R` wide-component covariance tests for the NUTS adapter.
+  - Manuscript-to-JSON numeric, citation, and invariant verification (`scripts/verify_paper_tex_parity.py`).
+  - All 4 vector PDF/PNG figures (`scripts/build_arxiv_v1_figures.py`), generated programmatically from `results/`.
+  - All-43-cascades held-out cost, escalation, and rare-event supplement (`results/all_43_cascades_summary.csv`, `scripts/export_all_43_cascades_summary.py`).
+  - Local LaTeX compilation of `paper/main.tex`.
+- **Not redistributed in this repository:** Raw per-rollout LLM API transcript logs, raw provider billing records, individual MCMC chains, and unaggregated per-repeat resample dumps. Rerunning full LLM monitoring, GPU activation probes, prefix transplants, or 4-chain NUTS fits requires live API credentials or GPU/CPU compute.
+
+## Artifact-to-Table Map
+
+- **Tables 1--3:** `results/arxiv_v1_stats_and_supplements.json` (`table1_env1_open_test`, `table2_env1_closed`, `table2d_env2_open_test`, `table2d_env2_scrub_test`, `table2c_env3_open_test`) and `results/phase3_env1_tautology_audit.json`.
+- **Tables 4--6 & 13 (all 43 cascades / 38 primary sweeps):** `results/all_43_cascades_summary.csv`, `results/all_43_cascades_summary.json`, and individual `results/phase3_*.json` files.
+- **Tables 7 & 12 (white-box probes & OOD Gaslight):** `results/stack_b_probes_v43/`, `results/stack_b_v44/`, `results/audit-20261230/probes/`, and `results/audit-20261230/onpolicy/` (aligned EMA files in `audit-20261230/probes/` supersede earlier unaligned `v43` variants).
+- **Table 8 (forced prefix transplants):** `results/module4_faithfulness/`, `results/module4_v44/`, and `results/audit-20261230/mod4/`.
+- **Table 11 (4-chain float64 NUTS diagnostics):** Six `results/*_NUTS_v3.json` files and `results/smoke/numpyro_nuts_v43_verify.json`.
 
 ## Quickstart & Verification
 
@@ -36,19 +45,22 @@ python scripts/verify_paper_tex_parity.py
 
 # 3. Regenerate all four vector figures from results/ (requires matplotlib)
 python scripts/build_arxiv_v1_figures.py
+
+# 4. Regenerate the all-43-cascades CSV/JSON supplement
+python scripts/export_all_43_cascades_summary.py
 ```
 
-Optional full hierarchical MCMC verification (`scripts/verify_numpyro_nuts.py`) requires `pip install -e ".[bayes]"` (JAX + NumPyro in float64). Live API rollout and monitor batch scripts read standard provider environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, and `OPEN_ACTOR_API_KEY` / `OPEN_ACTOR_BASE_URL` for OpenAI-compatible open-weight inference).
+Optional full hierarchical MCMC (`scripts/verify_numpyro_nuts.py`) requires `pip install -e ".[bayes]"` (JAX + NumPyro in float64). Note that `mcmc_numpyro.py`, `bayes_models.py`, and `router.py` evaluate exact `k^2 * Sigma + R` wide-component covariance when random effects are marginalized; the archived predictive comparison columns in `*_NUTS_v3.json` and `numpyro_nuts_v43_verify.json` predate this fix (documented in Appendix D of the paper).
 
 ## Citation
 
 ```bibtex
-@article{silchenko2026mchbt,
+@misc{silchenko2026mchbt,
   title={Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades},
   author={Silchenko, Maksim},
-  journal={arXiv preprint},
   year={2026},
-  month={dec}
+  month={dec},
+  note={Preprint manuscript; code at https://github.com/thylinao1/bayesian-cot-oversight}
 }
 ```
 

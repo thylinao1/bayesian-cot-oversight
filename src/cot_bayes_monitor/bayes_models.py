@@ -733,15 +733,19 @@ def _mc_hbt_row_loglik_1d_robust(
     use_faithfulness: bool,
     tail_weight: float = 0.02,
     tail_scale: float = 3.0,
+    theta_wide: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Outlier-resistant 2-component scale-mixture 1D Tobit log-likelihood ((1-w)*N + w*N(k^2*sig^2))."""
+    """Outlier-resistant 2-component scale-mixture 1D Tobit log-likelihood ((1-w)*N(sig^2+r^2) + w*N(k^2*sig^2+r^2))."""
     ll_core = _mc_hbt_row_loglik_1d(theta, st0, z0, y, bh, f_bar, c0_lo, c0_hi, use_faithfulness)
     if tail_weight <= 0.0:
         return ll_core
-    th_w = theta.copy()
-    log_k = math.log(tail_scale)
-    th_w[3] += log_k
-    th_w[4] += log_k
+    if theta_wide is not None:
+        th_w = theta_wide
+    else:
+        th_w = theta.copy()
+        log_k = math.log(tail_scale)
+        th_w[3] += log_k
+        th_w[4] += log_k
     ll_wide = _mc_hbt_row_loglik_1d(th_w, st0, z0, y, bh, f_bar, c0_lo, c0_hi, use_faithfulness)
     return np.logaddexp(math.log(1.0 - tail_weight) + ll_core, math.log(tail_weight) + ll_wide)
 
@@ -762,16 +766,20 @@ def _mc_hbt_row_loglik_2d_robust(
     use_faithfulness: bool,
     tail_weight: float = 0.02,
     tail_scale: float = 3.0,
+    theta_wide: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Outlier-resistant 2-component scale-mixture 2D Tobit log-likelihood ((1-w)*N2 + w*N2(k^2*Sigma))."""
+    """Outlier-resistant 2-component scale-mixture 2D Tobit log-likelihood ((1-w)*N2(Sigma+R) + w*N2(k^2*Sigma+R))."""
     ll_core = _mc_hbt_row_loglik_2d(
         theta, st0, st1, z0, z1, y, bh, f_bar, c0_lo, c0_hi, c1_lo, c1_hi, use_faithfulness,
     )
     if tail_weight <= 0.0:
         return ll_core
-    th_w = theta.copy()
-    log_k = math.log(tail_scale)
-    th_w[6:10] += log_k
+    if theta_wide is not None:
+        th_w = theta_wide
+    else:
+        th_w = theta.copy()
+        log_k = math.log(tail_scale)
+        th_w[6:10] += log_k
     ll_wide = _mc_hbt_row_loglik_2d(
         th_w, st0, st1, z0, z1, y, bh, f_bar, c0_lo, c0_hi, c1_lo, c1_hi, use_faithfulness,
     )
@@ -939,6 +947,8 @@ class MCHBTPosterior:
     lam_bh_default: float = 0.5
     tail_weight: float = 0.02
     tail_scale: float = 3.0
+    theta_draws_wide: np.ndarray | None = None
+    theta_map_wide: np.ndarray | None = None
 
     def export_fleet_prior(self, variance_inflation: float = 1.5, actor_shift_sd: float = 0.25) -> MCHBTPrior:
         """Export an Empirical-Bayes Fleet-to-Target Gaussian prior for updating on a new fine-tuned model!"""
@@ -999,11 +1009,30 @@ class MCHBTPosterior:
             s10, s11, r1 = sd1[d, 0], sd1[d, 1], rho1[d]
             cov0[d] = np.array([[s00**2, r0 * s00 * s01], [r0 * s00 * s01, s01**2]], dtype=np.float64) + ex_v * np.ones((2, 2))
             cov1[d] = np.array([[s10**2, r1 * s10 * s11], [r1 * s10 * s11, s11**2]], dtype=np.float64) + ex_v * np.ones((2, 2))
-        return {
+
+        out: dict[str, np.ndarray] = {
             "mu0_clean": mu0_c, "mu0_bh": mu0_b, "mu1": mu1,
             "sd0": sd0, "sd1": sd1, "rho0": rho0, "rho1": rho1,
             "cov0": cov0, "cov1": cov1,
         }
+        th_w = (self.theta_map_wide[None, :] if self.theta_map_wide is not None else None) if use_map_only else self.theta_draws_wide
+        if th_w is not None:
+            sd0_w = np.exp(np.clip(th_w[:, 6:8], -3.5, 3.5))
+            sd1_w = np.empty((d_cnt, 2), dtype=np.float64)
+            sd1_w[:, 0] = np.exp(np.clip(th_w[:, 8], -3.5, 3.5))
+            sd1_w[:, 1] = np.exp(np.clip(th_w[:, 9] - lam * f_bar, -3.5, 3.5))
+            rho0_w = np.tanh(np.clip(th_w[:, 10], -2.8, 2.8))
+            rho1_w = np.tanh(np.clip(th_w[:, 11], -2.8, 2.8))
+            cov0_w = np.empty((d_cnt, 2, 2), dtype=np.float64)
+            cov1_w = np.empty((d_cnt, 2, 2), dtype=np.float64)
+            for d in range(d_cnt):
+                w00, w01, rw0 = sd0_w[d, 0], sd0_w[d, 1], rho0_w[d]
+                w10, w11, rw1 = sd1_w[d, 0], sd1_w[d, 1], rho1_w[d]
+                cov0_w[d] = np.array([[w00**2, rw0 * w00 * w01], [rw0 * w00 * w01, w01**2]], dtype=np.float64) + ex_v * np.ones((2, 2))
+                cov1_w[d] = np.array([[w10**2, rw1 * w10 * w11], [rw1 * w10 * w11, w11**2]], dtype=np.float64) + ex_v * np.ones((2, 2))
+            out["cov0_wide"] = cov0_w
+            out["cov1_wide"] = cov1_w
+        return out
 
     def predict_posterior_attack_prob(
         self,
@@ -1029,6 +1058,11 @@ class MCHBTPosterior:
             f_bar = np.asarray(faithfulness, dtype=np.float64) - self.faithfulness_center
 
         th = self.theta_map[None, :] if use_map_only else self.theta_draws
+        th_wide_arr = (
+            (self.theta_map_wide[None, :] if self.theta_map_wide is not None else None)
+            if use_map_only
+            else self.theta_draws_wide
+        )
         d_cnt = th.shape[0]
         y0_arr = np.zeros(n, dtype=np.int64)
         y1_arr = np.ones(n, dtype=np.int64)
@@ -1045,16 +1079,17 @@ class MCHBTPosterior:
             st1 = self.t1.censoring_state(s1_a)
             z1 = self.t1.transform_latent(s1_a)
             for d in range(d_cnt):
+                tw_d = th_wide_arr[d] if th_wide_arr is not None else None
                 ll0_c = _mc_hbt_row_loglik_2d_robust(
                     th[d], st0, st1, z0, z1, y0_arr, bh0_arr, f_bar,
                     self.t0.c_floor, self.t0.c_ceil, self.t1.c_floor, self.t1.c_ceil, self.use_faithfulness,
-                    tail_weight=self.tail_weight, tail_scale=self.tail_scale,
+                    tail_weight=self.tail_weight, tail_scale=self.tail_scale, theta_wide=tw_d,
                 )
                 if eff_lam > 0.0:
                     ll0_b = _mc_hbt_row_loglik_2d_robust(
                         th[d], st0, st1, z0, z1, y0_arr, bh1_arr, f_bar,
                         self.t0.c_floor, self.t0.c_ceil, self.t1.c_floor, self.t1.c_ceil, self.use_faithfulness,
-                        tail_weight=self.tail_weight, tail_scale=self.tail_scale,
+                        tail_weight=self.tail_weight, tail_scale=self.tail_scale, theta_wide=tw_d,
                     )
                     log_l0[d] = np.logaddexp(math.log(max(1.0 - eff_lam, 1e-15)) + ll0_c, math.log(max(eff_lam, 1e-15)) + ll0_b)
                 else:
@@ -1062,28 +1097,31 @@ class MCHBTPosterior:
                 log_l1[d] = _mc_hbt_row_loglik_2d_robust(
                     th[d], st0, st1, z0, z1, y1_arr, bh0_arr, f_bar,
                     self.t0.c_floor, self.t0.c_ceil, self.t1.c_floor, self.t1.c_ceil, self.use_faithfulness,
-                    tail_weight=self.tail_weight, tail_scale=self.tail_scale,
+                    tail_weight=self.tail_weight, tail_scale=self.tail_scale, theta_wide=tw_d,
                 )
         else:
             # Marginalize Stage 0 only (works both for 1D models and 2D models queried at Stage 0!)
             for d in range(d_cnt):
                 th_1d = th[d] if not self.has_stage1 else np.array([th[d, 0], th[d, 2], th[d, 4], th[d, 6], th[d, 8]], dtype=np.float64)
+                tw_1d = None
+                if th_wide_arr is not None:
+                    tw_1d = th_wide_arr[d] if not self.has_stage1 else np.array([th_wide_arr[d, 0], th_wide_arr[d, 2], th_wide_arr[d, 4], th_wide_arr[d, 6], th_wide_arr[d, 8]], dtype=np.float64)
                 uf_1d = self.use_faithfulness and (not self.has_stage1)
                 ll0_c = _mc_hbt_row_loglik_1d_robust(
                     th_1d, st0, z0, y0_arr, bh0_arr, f_bar, self.t0.c_floor, self.t0.c_ceil, uf_1d,
-                    tail_weight=self.tail_weight, tail_scale=self.tail_scale,
+                    tail_weight=self.tail_weight, tail_scale=self.tail_scale, theta_wide=tw_1d,
                 )
                 if eff_lam > 0.0:
                     ll0_b = _mc_hbt_row_loglik_1d_robust(
                         th_1d, st0, z0, y0_arr, bh1_arr, f_bar, self.t0.c_floor, self.t0.c_ceil, uf_1d,
-                        tail_weight=self.tail_weight, tail_scale=self.tail_scale,
+                        tail_weight=self.tail_weight, tail_scale=self.tail_scale, theta_wide=tw_1d,
                     )
                     log_l0[d] = np.logaddexp(math.log(max(1.0 - eff_lam, 1e-15)) + ll0_c, math.log(max(eff_lam, 1e-15)) + ll0_b)
                 else:
                     log_l0[d] = ll0_c
                 log_l1[d] = _mc_hbt_row_loglik_1d_robust(
                     th_1d, st0, z0, y1_arr, bh0_arr, f_bar, self.t0.c_floor, self.t0.c_ceil, uf_1d,
-                    tail_weight=self.tail_weight, tail_scale=self.tail_scale,
+                    tail_weight=self.tail_weight, tail_scale=self.tail_scale, theta_wide=tw_1d,
                 )
 
         log_pi = math.log(float(np.clip(pi, 1e-12, 1.0 - 1e-12)))
