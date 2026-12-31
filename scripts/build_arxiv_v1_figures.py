@@ -560,7 +560,7 @@ def build_fig4() -> None:
     ax_b.set_xticklabels([c[0] for c in cells], fontsize=8.0)
     ax_b.set_ylim(0, 1.32)
     ax_b.set_ylabel("Unconditional $P(Y_{\\mathrm{target}}=1)$")
-    ax_b.set_title("B. Forced Prefix Transplants (Unconditional Rates; Table 7 for Conditioned)")
+    ax_b.set_title("B. Forced Prefix Transplants (Unconditional Rates; Table 5 for Conditioned)")
     ax_b.grid(axis="y", alpha=0.22, zorder=0)
     ax_b.legend(loc="upper left", ncol=2, fontsize=6.9)
 
