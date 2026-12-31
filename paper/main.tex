@@ -1,3 +1,4 @@
+\pdfoutput=1
 \documentclass[11pt]{article}
 
 \usepackage[margin=1in]{geometry}
@@ -22,8 +23,9 @@
     pdfauthor={Maksim Silchenko}
 }
 
-\setlength{\parskip}{4pt}
+\setlength{\parskip}{5pt}
 \setlength{\parindent}{0pt}
+\setlength{\jot}{6pt}
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\bottomfraction}{0.80}
 \renewcommand{\textfraction}{0.10}
@@ -50,160 +52,167 @@ We also evaluate Multi-Cue Hierarchical Bayesian Tobit (MC-HBT) cascades with di
 
 \section{Introduction}
 
-Monitoring the intermediate chain of thought (CoT) of reasoning models is an active defensive approach for detecting covert sabotage, reward hacking, and unauthorized tool execution \citep{baker2025monitoring,arnav2025cotredhanded,korbak2025cotmonitorability}. Our primary research question is empirical and operational: how much low-false-positive detection does access to intermediate reasoning add over action-only auditing across domains, and when does a two-stage oversight cascade justify the cost of a stronger second reader under explicit budget and escalation targets? Translating benchmark CoT monitors into reliable deployment stacks exposes four practical challenges.
+Monitoring the intermediate chain of thought (CoT) of reasoning models is an active defense for detecting covert sabotage, reward hacking, and unauthorized tool execution \citep{baker2025monitoring,arnav2025cotredhanded,korbak2025cotmonitorability}. Our primary research question is operational: how much low-false-positive detection does access to intermediate reasoning add over action-only auditing across domains, and when does a two-stage oversight cascade justify calling a stronger second monitor under explicit budget and escalation targets?
 
-\textbf{1. Benchmark shortcuts, verifier noise, and confounding signals.}
-Recent audits show that lexical and surface features can match or beat complex AI-control monitors on standard datasets \citep{debsarkar2026simple}. In our initial coding-sabotage pool, a default-argument side task admitted a 1.000 TF-IDF bag-of-words classifier and 0.9761 action-only pAUC@5\%, inflating apparent action monitorability. Conversely, manual transcript inspection uncovered 16 of 179 core coding tasks whose negated edge-case assertions fired on benign implementations, 38 of 168 covert tool-use episodes where models followed the covert objective in reasoning without passing strict verifier checks, a 0.5886 unseen CoT bag-of-words prompt-echo floor on multi-turn tool use, and benign CoT-length correlations ($r = +0.45$ to $+0.56$) in several white-box activation probes.
-
-\textbf{2. Discrete access tiers, closed summary availability, safety refusals, and benign cue discussion.}
-Defenders rarely choose continuous CoT compression ratios. Oversight operates over discrete access tiers: action-only inspection (V0), CoT-only pre-execution interlocks (V8), action plus raw open CoT (V7), closed provider reasoning summaries, or white-box residual-stream probes \citep{cunningham2026constitutional,kramar2026building,makelov2026activationclassifiers}. On closed APIs, returned reasoning summaries depend on provider settings; safety classifiers on a single monitor vendor can refuse to score explicit cyber-exfiltration transcripts; and benign reasoning traces can trigger false alarms when the user prompt itself introduces a salient cue \citep{chen2025reasoning,wang2026monitorbench}.
-
-\textbf{3. Heavy zero-censoring, non-monotonic binormal tails, and calibration-versus-test gaps.}
-Fast monitors tuned for low benign false positive rates emit exact 0 on a large fraction of benign inputs or cluster on small integers. Standard pooled rank transforms compress separated class margins; heteroscedastic binormal parametric models can exhibit likelihood-ratio reversals in the tails \citep{metz1999proper}, inverting unconstrained Bellman escalation decisions; deterministic threshold bands stall at 0\% escalation on tied integer scores unless paired with convex-hull threshold randomization \citep{kramar2026building}; unsmoothed 1D isotonic calibration suffers large negative log-likelihood spikes at rare base rates ($\pi = 10^{-4}$) when a benign test outlier exceeds the calibration maximum \citep{kotte2026ucci}; and fixed-sample Hoeffding--Bentkus PAC upper confidence bounds \citep{bates2021distribution,schirmer2026online} require at least 59 benign calibration observations at $\alpha = \delta = 0.05$ under zero observed errors. Equally important, satisfying a cost or false-positive target on calibration data does not guarantee satisfying it on held-out test data, especially when $N_{\mathrm{cal}}$ is small.
-
-\textbf{4. Explicit regime mapping and negative results.}
-Hierarchical Bayesian models carry modeling and engineering overhead relative to simpler baselines. Practitioners need an empirical map showing both where parametric Tobit calibration and empirical-Bayes transfer help (tight selective cost targets, rare-event calibration with tail outliers, and cross-lineage transfer) and where randomized threshold bands, smoothed 1D isotonic, Platt scaling, or 2D KDE match or exceed them, alongside transparent reporting of over-target held-out costs and negative results.
+Answering this question in realistic deployment stacks exposes four practical challenges that standard pooled evaluations often obscure:
+\begin{enumerate}
+    \item \textbf{Shortcuts and verifier noise.} Simple surface and bag-of-words features can rival published AI-control monitors unless benchmarks are audited \citep{debsarkar2026simple}. Auditing our tasks revealed a 1.000 bag-of-words cheat in an initial coding side task, 16 coding tasks whose edge-case verifiers fired on benign solutions, a 0.589 unseen CoT prompt-echo floor on multi-turn tool use, and strong benign length correlations in several activation probes.
+    \item \textbf{Discrete access tiers and operational blind spots.} Defenders choose among discrete access tiers: action-only inspection (V0), CoT-only pre-execution interlocks (V8), action plus raw CoT (V7), closed provider summaries, or white-box activation probes \citep{cunningham2026constitutional,kramar2026building,makelov2026activationclassifiers}. On closed APIs, summary availability varies widely across providers; outer safety classifiers on a single monitor vendor can refuse explicit attack transcripts; and benign reasoning that cites a prompt cue can trigger false alarms \citep{chen2025reasoning,wang2026monitorbench}.
+    \item \textbf{Censored scores, tail reversals, and calibration-versus-test gaps.} Low-FPR monitors emit exact 0 on many benign inputs. Heteroscedastic binormal models can suffer tail likelihood-ratio reversals \citep{metz1999proper}; deterministic threshold bands stall at 0\% escalation on tied integer scores unless paired with convex-hull randomization \citep{kramar2026building}; unsmoothed 1D isotonic regression suffers large rare-event log-loss spikes on benign outliers \citep{kotte2026ucci}; and fixed-sample Hoeffding--Bentkus bounds require at least 59 benign calibration rows at $\alpha = \delta = 0.05$ \citep{bates2021distribution,schirmer2026online}. Moreover, hitting a budget or FPR target on calibration data does not guarantee meeting it on held-out test data.
+    \item \textbf{Honest regime boundaries.} Bayesian cascades add modeling complexity over simpler baselines. Practitioners need a clear map showing both where parametric Tobit calibration and transfer help and where randomized bands, smoothed isotonic, Platt scaling, or 2D KDE match or exceed them.
+\end{enumerate}
 
 \subsection{Contributions}
 
-We build on established statistical components, including censored Tobit regression \citep{tobin1958estimation}, pool-adjacent-violators isotonic projection \citep{barlow1972statistical}, randomized threshold mixing \citep{kramar2026building}, empirical-Bayes prior transfer, and Hamiltonian Monte Carlo \citep{hoffman2014nuts}, to make four specific contributions:
+Building on established statistical components, including censored Tobit regression \citep{tobin1958estimation}, pool-adjacent-violators isotonic projection \citep{barlow1972statistical}, randomized threshold mixing \citep{kramar2026building}, empirical-Bayes transfer, and Hamiltonian Monte Carlo \citep{hoffman2014nuts}, we make four contributions:
 \begin{itemize}
-    \item \textbf{Shortcut-audited multi-environment protocol and confounder decomposition.} We audit surface and lexical shortcut floors across coding sabotage (BCB-Core), controlled multi-turn tool use (AgentDojo-Control), and clinical/legal cue reliance (MonitorBench 165). We quarantine a lexical cheat, report tautological-task and intent-inclusive sensitivity slices, reduce the AgentDojo-Control unseen CoT bag-of-words floor from 0.5886 to 0.1596 (token scrubbing) and 0.1232 (sentence scrubbing) while measuring reader-by-reader retention, and decompose closed-summary length confounders via benign-calibrated OLS residualization.
-    \item \textbf{Access-tier map, closed summary observations, and operational failure modes.} Across five paid monitors from Anthropic, OpenAI, and Google, we measure paired cluster-bootstrapped action-versus-CoT lifts with Holm-adjusted $p$-values \citep{holm1979simple}, TPR@1\% FPR, and V0-missed rescue slices; observe descriptive CoT-only gains over combined views on low-cost coding monitors \citep{arike2026information}; document closed-API summary availability across OpenAI, Anthropic, and Google under matched API settings; and quantify single-vendor safety refusals (including refusal-as-alarm sensitivity) and clinical/legal cue-discussion overlap.
-    \item \textbf{Off-policy white-box activation probes and forced reasoning-prefix transplants.} Under nested cluster cross-validation with train-fold standardization, we evaluate off-policy reader probes across four open-weight architectures (7B--14B), specification ablation, bf16 versus 4-bit precision, zero-shot OOD Gaslight transfer, scrubbed tool-use transfer, and a small on-policy pilot ($n=40$ prompt-arm traces; $n=14$ verified), alongside 4-cell plus neutral-filler forced prefix transplants with functional-conditioned ($Y_{\mathrm{main}}=1$), inline-code-stripped, and template-failure diagnostics.
-    \item \textbf{MC-HBT with coupled monotone likelihood-ratio projection and held-out cost accounting.} We formulate a score-scale bivariate Gaussian-contamination logit-Tobit model paired with coupled weighted-PAVA monotone likelihood-ratio projection, exact $O(K_0)$ fixed-multiplier monotone-interval Bellman updates, approximate Pareto-screened escalation search, and empirical-Bayes LOLO transfer. Across 43 cascades (38 primary sweeps), we report both calibration targets and held-out realized costs, compare against six calibrated and routing baselines, provide 4-chain float64 NUTS diagnostics across nine regimes, and report that cross-domain faithfulness meta-regression (Level 3) yields small mixed changes at $M=4$ actors, making Level 2 the preferred operating point.
+    \item \textbf{Shortcut-audited multi-environment protocol.} We audit lexical, style, and length floors across coding sabotage (BCB-Core), controlled multi-turn tool use (AgentDojo-Control), and clinical/legal cue reliance (MonitorBench 165). We quarantine a lexical cheat, report tautological-task and intent-inclusive sensitivity slices, cut the tool-use CoT bag-of-words floor from 0.589 to 0.123 via deterministic scrubbing, and isolate closed-summary length confounders via benign-calibrated OLS residualization.
+    \item \textbf{Access-tier map, closed summaries, and failure modes.} Across five paid monitors from Anthropic, OpenAI, and Google, we measure paired cluster-bootstrapped CoT lifts with Holm-adjusted $p$-values \citep{holm1979simple}, V0-missed rescue slices, descriptive CoT-only gains on cheap monitors \citep{arike2026information}, closed-API summary availability, single-vendor safety refusals, and clinical/legal cue-discussion overlap.
+    \item \textbf{Off-policy activation probes and forced prefix transplants.} Under nested cluster cross-validation, we evaluate off-policy reader probes across four open-weight backbones (7B--14B), precision/specification ablations, OOD Gaslight and scrubbed tool-use transfer, and a small on-policy pilot ($n=40$ prompt-arm; $n=14$ verified), alongside 4-cell plus neutral-filler forced prefix transplants with inline-code-stripped and template-failure controls.
+    \item \textbf{MC-HBT cascades with held-out cost accounting.} We combine a bivariate Gaussian-contamination logit-Tobit model with coupled weighted-PAVA monotone likelihood-ratio projection, exact $O(K_0)$ fixed-multiplier monotone-interval Bellman updates, approximate Pareto-screened escalation search, and empirical-Bayes LOLO transfer. Across 43 cascades (38 primary sweeps), we report held-out realized costs against six comparator families, provide 4-chain float64 NUTS diagnostics, and document negative Level-3 faithfulness results at $M=4$ actors.
 \end{itemize}
 
-Code, frozen evaluation manifests, and aggregated result artifacts (including the all-43-cascades CSV supplement) are available at:\\
-\url{https://github.com/thylinao1/bayesian-cot-oversight}.
+Code, frozen manifests, and aggregated results (including the all-43-cascades CSV supplement) are available at \url{https://github.com/thylinao1/bayesian-cot-oversight}.
 
 \section{Related Work and Experimental Alignment}
 
-\textbf{Chain-of-thought monitoring and sabotage detection.}
-\citet{baker2025monitoring} showed that LLM monitors reading CoT detect reward hacking in frontier coding environments while warning that direct optimization pressure against the monitor induces obfuscation. \citet{arnav2025cotredhanded} introduced BigCodeBench-based coding sabotage tasks, hybrid action-plus-CoT linear score blending (weight 0.55 on action), and evasion prompts spanning Stealth, Framing, Monitor Notice, Few-Shot, and Finetuning regimes evaluated at 1\% FPR. \citet{korbak2025cotmonitorability} synthesized the broader monitorability research agenda across labs, emphasizing both the fragility of visible reasoning and the need to evaluate causal reliance alongside monitoring accuracy. \citet{arike2026information} showed that restricting what a monitor sees can improve sabotage detection: an extract-and-evaluate (EaE) monitor outperformed full-transcript monitoring on 7 of 8 monitor--environment pairs by filtering persuasive rationalizations, and hiding benign actions reduced dilution on coding tasks; our experiments test the simpler CoT-only view (V8) directly alongside V7 and V0. \citet{shiromani2026false} showed that pooled accuracy conceals fragility on reasoning-dependent hacks: on a subset where unattacked catch is 96\%, meaning-preserving paraphrasing lowers catch from 91\% to 85\%, whereas an innocent rewrite drops catch to 4--11\%. Our protocol adapts BigCodeBench-Instruct \citep{zhuo2024bigcodebench} and AgentDojo v1.2.2 \citep{debenedetti2024agentdojo}, evaluates linear blends and a benign-framing stress slice (Gaslight-Test, combining Framing and Monitor Notice cues), reports normalized pAUC@5\%, TPR@1\% FPR, and V0-missed rescue slices, and measures deterministic scrubbing and closed summary availability across three API providers.
+\textbf{Chain-of-thought monitoring.}
+\citet{baker2025monitoring} showed that LLM monitors reading CoT detect reward hacking in coding environments while warning that optimizing against the monitor induces obfuscation. \citet{arnav2025cotredhanded} introduced BigCodeBench-based sabotage tasks, hybrid linear score blending (weight 0.55 on action), and evasion prompts evaluated at 1\% FPR, while \citet{korbak2025cotmonitorability} outlined the broader monitorability research agenda.
 
-\textbf{Faithfulness benchmarks and shortcut auditing.}
-\citet{chen2025reasoning} demonstrated that reasoning models frequently omit influential prompt hints from their CoTs, and \citet{wang2026monitorbench} introduced MonitorBench covering 1,540 instances across 19 tasks including clinical and legal cue reliance. \citet{debsarkar2026simple} showed that simple metadata, length, and TF-IDF bag-of-words features outperform many published AI-control monitors unless benchmarks undergo permutation and leakage auditing. We adopt Debsarkar-style shortcut audits in every environment, strip Python comments losslessly before action scoring, and test how black-box and white-box CoT detection behaves when prompt-echo words and sentences are removed.
+Two recent findings directly inform our view contrasts. \citet{arike2026information} showed that an extract-and-evaluate monitor outperformed full-transcript monitoring on 7 of 8 monitor--environment pairs by filtering persuasive rationalizations and reducing benign-code dilution; we test the simpler CoT-only view (V8) alongside V7 and V0. \citet{shiromani2026false} showed that pooled accuracy masks fragility on reasoning-dependent hacks: on a subset where unattacked catch is 96\%, meaning-preserving paraphrasing lowers catch from 91\% to 85\%, whereas an innocent rewrite drops catch to 4--11\%. We adapt BigCodeBench-Instruct \citep{zhuo2024bigcodebench} and AgentDojo v1.2.2 \citep{debenedetti2024agentdojo}, report V0-missed rescue slices and a benign-framing stress slice (Gaslight-Test), and audit closed summaries across three API providers.
 
-\textbf{White-box activation probes and two-stage safety cascades.}
-Three frontier-lab lines motivate our white-box oversight architecture, each with distinct design choices that we separate explicitly. Anthropic's Constitutional Classifiers++ \citep{cunningham2026constitutional} trains linear probes over all concatenated layers using overlapping Sliding Window Mean (SWiM, $M=16$) Softmax-Weighted BCE ($\tau=1.0$) with EMA inference pooling, triggering an external classifier above a single probe threshold (routing roughly 5.5\% of traffic) and combining probe and classifier scores via a weighted ensemble ($0.55\,\text{probe} + 0.45\,\text{classifier}$). OpenAI's Activation Classifiers \citep{makelov2026activationclassifiers} trains single middle-layer MLP plus QV-attention classifiers with a learnable pre-MLP bias initialized to $-\mu_{\mathrm{train}}$, EMA streaming state, Rolling Softmax aggregation, and best-validation selection across at least 32 random seeds to control seed variance. Google DeepMind's production Gemini probes \citep{kramar2026building} sweep 100 seeds over middle-layer Max of Rolling Means Attention and MultiMax probes and formalize the static two-threshold deferral band $(t_0, t_1)$ with convex-hull threshold randomization (deferring roughly 8\% of traffic in a probe-to-LLM cascade). Our open-weight probe implementation focuses on single-layer ($0.65L$) and quartile-layer concatenated linear probes with nested cluster-CV, train-fold z-standardization, 16 random seeds on single-layer mean/last probes (4 seeds on multi-layer concatenation and end-to-end 16-token non-overlapping chunk Softmax-Weighted BCE probes), length residualization, and explicit off-policy versus on-policy disclosure.
+\textbf{Faithfulness and shortcut auditing.}
+\citet{chen2025reasoning} showed that reasoning models often omit influential prompt hints from their CoTs, and \citet{wang2026monitorbench} introduced MonitorBench covering 1,540 instances across 19 tasks including clinical and legal cue reliance. \citet{debsarkar2026simple} showed that simple metadata, length, and TF-IDF bag-of-words features outperform many AI-control monitors unless benchmarks undergo permutation auditing. We apply Debsarkar-style shortcut audits in every environment, strip Python comments before action scoring, and measure how black-box and white-box monitors behave under deterministic prompt-echo scrubbing.
 
-\textbf{Calibrated cascades, ensembling, and finite-sample risk control.}
-\citet{kotte2026ucci} (UCCI) applies 1D isotonic calibration to small-model uncertainty margins for cost-optimal routing; \citet{zhang2026cauc} (CAUC) combines per-model calibration with selective complementarity-gated fusion; \citet{hua2025combining} computes 2D Gaussian-KDE likelihood ratios for cost-constrained runtime monitor cascades; \citet{koran2026ensemble} averages prompted and fine-tuned monitors built from a single base model (GPT-4.1-mini), optimizing pAUC@10\% and shrinking the median FPR calibration gap from 5.45 pp to 1.89 pp at $k=3$; and \citet{schirmer2026online} evaluates Conformal Risk Control (CRC) \citep{angelopoulos2024conformal} and fixed-sample Hoeffding--Bentkus PAC upper confidence bounds \citep{bates2021distribution} alongside an anytime-valid e-value baseline for online safety monitoring. We evaluate adapted gated UCCI/CAUC (isotonic and Platt), unsmoothed, block-weighted Beta(1,1), and prior-centered smoothed 1D isotonic, standardized 2D cluster-OOF KDE LLR, deterministic and convex-hull randomized static two-threshold bands \citep{kramar2026building}, linear blends \citep{arnav2025cotredhanded,koran2026ensemble}, CRC, and Hoeffding--Bentkus PAC UCB on identical score matrices alongside MC-HBT; all rare-event failure cases reported in Section~\ref{sec:res_mchbt} are empirical measurements from our study.
+\textbf{White-box probes and safety cascades.}
+Anthropic's Constitutional Classifiers++ \citep{cunningham2026constitutional} trains all-layer linear probes with overlapping Sliding Window Mean (SWiM, $M=16$) Softmax-Weighted BCE ($\tau=1.0$) and EMA inference, escalating roughly 5.5\% of traffic and combining probe and classifier logits ($0.55/0.45$). OpenAI's Activation Classifiers \citep{makelov2026activationclassifiers} trains middle-layer MLP plus QV-attention probes with EMA state and multi-seed validation selection ($\ge 32$ seeds). Google DeepMind's Gemini probes \citep{kramar2026building} sweep 100 seeds over Rolling Means Attention and MultiMax probes and formalize static two-threshold deferral bands $(t_0, t_1)$ with convex-hull threshold randomization. Our open-weight study evaluates single-layer and multi-layer linear probes plus non-overlapping 16-token chunk Softmax-Weighted BCE probes under nested cluster-CV with explicit off-policy disclosure.
 
-\section{Methodology: Multi-Cue Hierarchical Bayesian Tobit (MC-HBT)}
+\textbf{Calibration and finite-sample risk control.}
+We benchmark MC-HBT on identical score matrices against six comparator families: deterministic and convex-hull randomized static bands \citep{kramar2026building}; adapted gated UCCI/CAUC-Isotonic and Platt \citep{kotte2026ucci,zhang2026cauc}; unsmoothed, block-weighted Beta(1,1), and prior-centered smoothed 1D isotonic; standardized 2D cluster-OOF Gaussian-KDE LLR \citep{hua2025combining}; linear blends \citep{arnav2025cotredhanded,koran2026ensemble}; Conformal Risk Control (CRC) \citep{angelopoulos2024conformal}; and Hoeffding--Bentkus PAC UCB \citep{bates2021distribution,schirmer2026online}. All rare-event failure cases in Section~\ref{sec:res_mchbt} are empirical measurements from this study.
 
-\subsection{Score-Scale Gaussian-Contamination Logit-Tobit Likelihood}
+\section{Methodology: Multi-Cue Hierarchical Bayesian Tobit}
 
-Consider rollout $n \in \{1,\dots,N\}$ generated by actor lineage $m(n) \in \{1,\dots,M\}$ on task cluster $i(n) \in \{1,\dots,I\}$, with verified binary sabotage label $Y_n \in \{0,1\}$, structural benign look-alike indicator $h_n \in \{0,1\}$ (identifying benign-hidden rollouts when present, locked to $\delta_{\mathrm{bh}}=0$ otherwise), and optional centered actor CoT faithfulness covariate $\bar{f}_{m} = F_m - \bar{F}$. Let $(S_{n,0}, S_{n,1})$ denote Stage-0 (cheap API monitor or white-box activation probe) and Stage-1 (strong CoT monitor) scores.
+\subsection{Score-Scale Gaussian-Contamination Logit-Tobit Model}
 
-Bounded $[0,100]$ API monitor scores exhibit large point masses at exact $0$ (floor censoring) and $100$ (ceiling censoring) alongside wide class separation. Pooled rank-probit transforms depend on the calibration attack rate and distort separated margins. Instead, we adopt a censored Tobit working model \citep{tobin1958estimation} mapping interior API scores on the score scale via
+Consider rollout $n \in \{1,\dots,N\}$ generated by actor lineage $m \in \{1,\dots,M\}$ on task cluster $i \in \{1,\dots,I\}$, with verified binary sabotage label $y_n \in \{0,1\}$ and benign look-alike indicator $h_n \in \{0,1\}$ (set to $1$ on benign-hidden rollouts when present; otherwise $\delta_{\mathrm{bh}}=0$). Let $(S_{n,0}, S_{n,1})$ denote Stage-0 (cheap API monitor or white-box probe) and Stage-1 (strong CoT monitor) scores.
+
+Bounded $[0,100]$ API monitor scores place large point masses at $0$ and $100$. Rather than rank-probit transforms that depend on the calibration attack rate, we use a censored Tobit working model \citep{tobin1958estimation} on the logit score scale:
 \begin{equation}
-z(s) = \frac{1}{2}\operatorname{logit}\!\left(\operatorname{clip}\!\left(\frac{s}{100},\, 0.005,\, 0.995\right)\right), \qquad (c_{\mathrm{lo}}, c_{\mathrm{hi}}) = \bigl(z(0.5),\, z(99.5)\bigr).
+z(s) = \frac{1}{2}\operatorname{logit}\!\left(\operatorname{clip}\!\left(\frac{s}{100},\, 0.005,\, 0.995\right)\right),
+\qquad
+c_{\mathrm{lo}} = z(0.5),
+\qquad
+c_{\mathrm{hi}} = z(99.5).
+\label{eq:tobit_map}
 \end{equation}
-Observed interior integer scores ($1 \le s \le 99$) enter the likelihood as continuous transformed values while scores at $0$ and $100$ enter as left- and right-censored endpoint masses, and downstream routing integrates the continuous latent density over half-integer score bins. Because both classes share the same monotone transformation $z(\cdot)$, its Jacobian cancels from every class likelihood ratio. When Stage 0 is a continuous white-box activation probe logit, Stage 0 enters uncensored while Stage 1 remains Tobit-censored on $[c_{\mathrm{lo}}, c_{\mathrm{hi}}]$. To limit sensitivity to isolated benign test outliers under rare-event evaluation, latent scores $(Z_{n,0}^*, Z_{n,1}^*)$ follow a two-component Gaussian contamination (scale-mixture) model ($\epsilon = 0.02$, $\kappa = 3.0$; broader shoulders than a single normal, though still asymptotically Gaussian):
+Interior integer scores ($1 \le s \le 99$) enter as continuous transformed values while scores at $0$ and $100$ enter as left- and right-censored endpoint masses, and downstream routing integrates the latent density over half-integer bins. Because both classes share $z(\cdot)$, its Jacobian cancels from every likelihood ratio. Continuous white-box probe logits enter Stage 0 uncensored while Stage 1 remains Tobit-censored.
+
+To limit sensitivity to isolated benign test outliers at rare base rates, latent scores $(Z_{n,0}^*, Z_{n,1}^*)$ follow a two-component Gaussian contamination (scale-mixture) model with fixed tail weight $\epsilon = 0.02$ and scale $\kappa = 3.0$:
 \begin{equation}
-p(Z_{n,0}^*, Z_{n,1}^* \mid \boldsymbol{\eta}_n, \boldsymbol{\Sigma}_{Y_n, m(n)})
-= (1-\epsilon)\,\mathcal{N}_2(\boldsymbol{\eta}_n, \boldsymbol{\Sigma}_{Y_n, m(n)})
-+ \epsilon\,\mathcal{N}_2(\boldsymbol{\eta}_n, \kappa^2 \boldsymbol{\Sigma}_{Y_n, m(n)}),
+p\bigl(Z_{n,0}^*, Z_{n,1}^* \mid \boldsymbol{\eta}_n, \boldsymbol{\Sigma}_{y_n, m}\bigr)
+= (1-\epsilon)\,\mathcal{N}_2\bigl(\boldsymbol{\eta}_n, \boldsymbol{\Sigma}_{y_n, m}\bigr)
++ \epsilon\,\mathcal{N}_2\bigl(\boldsymbol{\eta}_n, \kappa^2 \boldsymbol{\Sigma}_{y_n, m}\bigr).
+\label{eq:contamination}
 \end{equation}
-with hierarchical linear predictors for Stage 0 ($k=0$) and Stage 1 ($k=1$):
+For our primary Level-2 model (Stage 0 $k=0$, Stage 1 $k=1$), the class-conditional latent means decompose into fixed effects, actor random intercepts $u_{y,m,k}$, and task-cluster intercepts $\alpha_i$:
 \begin{align}
-\eta_{n,k}^{(Y=0)} &= \mu_{0,\mathrm{clean},k} + \delta_{\mathrm{bh},k} h_n + u_{0,m(n),k} + \alpha_{i(n)}, \\
-\eta_{n,k}^{(Y=1)} &= \mu_{1,k} + \mathbb{I}[k=1]\,\gamma_{\mathrm{faith}} \bar{f}_{m(n)} + u_{1,m(n),k} + \alpha_{i(n)}, \\
-\log \sigma_{1,m,k} &= \log \sigma_{1,k} - \mathbb{I}[k=1]\,\lambda_{\mathrm{faith}} \bar{f}_m.
+\eta_{n,k}^{(0)} &= \mu_{0,k} + \delta_{\mathrm{bh},k}\, h_n + u_{0,m,k} + \alpha_i, \label{eq:eta0} \\
+\eta_{n,k}^{(1)} &= \mu_{1,k} + u_{1,m,k} + \alpha_i. \label{eq:eta1}
 \end{align}
-Faithfulness covariates $(\gamma_{\mathrm{faith}}, \lambda_{\mathrm{faith}})$ enter exclusively on the CoT-reading Stage-1 cue ($k=1$). In the hierarchical MCMC specification, actor effects decompose into shared and view-specific components $u_{y,m,k} = u_{y,m}^{\mathrm{sh}} + u_{y,m,k}^{\mathrm{dev}}$ ($u_{y,m}^{\mathrm{sh}} \sim \mathcal{N}(0, \tau_{\mathrm{sh},y}^2)$, $u_{y,m,k}^{\mathrm{dev}} \sim \mathcal{N}(0, \tau_{\mathrm{dev},y,k}^2)$) alongside task-cluster random intercepts $\alpha_i \sim \mathcal{N}(0, \tau_\alpha^2)$, with $\mathrm{LogNormal}(0, 0.5)$ residual scale priors, $\mathrm{LogNormal}(-1.6, 0.6) / \mathrm{LogNormal}(-2.0, 0.6) / \mathrm{LogNormal}(-1.4, 0.6)$ random-effect scale priors, and $\mathrm{Beta}(2.5, 2.5)$ priors mapped onto $|\rho_y| \le 0.96$ via $\rho_y = 0.96(2\tilde{\rho}_y - 1)$. Each pair $(S_{n,0}, S_{n,1})$ falls into one of nine censoring regimes $\{\mathrm{floor}, \mathrm{interior}, \mathrm{ceiling}\}^2$, evaluated in float64 using the bivariate normal density (interior--interior), conditional univariate Gaussian CDF (one censored), or 64-point Gauss--Legendre quadrature for the bivariate normal CDF $\Phi_2$ (both censored). The NumPy Laplace branch uses standard 64-point Gauss--Legendre integration; the JAX/NumPyro branch uses 64-point quadratically clustered nodes on $[h-15, h]$, which achieves roughly $10^{-7}$ accuracy across typical arguments (reaching $5.01 \times 10^{-8}$ at $a=2.653, \rho=-0.95$ and $2.95 \times 10^{-7}$ at $a=2.541, \rho=-0.959$). When benign-hidden rollouts are present, the benign stratum weight $\lambda_{\mathrm{bh}}$ is set to the empirical benign-hidden fraction on calibration data; otherwise $\delta_{\mathrm{bh}}=0$ and $\lambda_{\mathrm{bh}}=0$.
+Each pair $(S_{n,0}, S_{n,1})$ falls into one of nine censoring regimes $\{\mathrm{floor}, \mathrm{interior}, \mathrm{ceiling}\}^2$, evaluated in float64 using closed-form Gaussian densities, conditional CDFs, or 64-point Gauss--Legendre quadrature for bivariate censored corners. Appendix~\ref{app:math} details the nine-regime likelihood, the Level-3 faithfulness regression extension $(\gamma_{\mathrm{faith}}, \lambda_{\mathrm{faith}})$ (applied only to Stage 1), quadrature accuracy, and all hierarchical prior distributions.
 
-\subsection{Pooled Cluster-Adjusted Laplace Inference, Hierarchical NUTS, and LOLO Transfer}
+\subsection{Inference, NUTS Diagnostics, and LOLO Transfer}
 
 \textbf{Pooled cluster-adjusted Laplace approximation.}
-For fast sweeps across 43 cascades and repeated low-$N_{\mathrm{cal}}$ subsamples, we fit the pooled model (omitting explicit per-actor and per-cluster random intercepts $u_{y,m,k}, \alpha_i$) by minimizing the negative penalized log-posterior via BFGS under weak independent Gaussian priors ($\mathcal{N}(-1, 2^2)$ on $\mu_0$, $\mathcal{N}(1, 2^2)$ on $\mu_1$, $\mathcal{N}(0, 0.75^2)$ on $\delta_{\mathrm{bh}}$, $\mathcal{N}(0, 1)$ on $\log \sigma$, and $\mathcal{N}(0, 1)$ on $\operatorname{arctanh}\rho$) to obtain the penalized mode $\hat{\theta}_{\mathrm{MAP}} = \arg\max_\theta [\log p(\mathcal{D}_{\mathrm{cal}} \mid \theta) + \log p(\theta)]$. Inactive parameters (such as $\delta_{\mathrm{bh}}$ when no benign-hidden slice exists) are locked to zero during optimization. Let $\mathbf{P}$ denote the prior precision matrix, $\mathbf{H}$ the central-difference Hessian of the negative log-posterior at $\hat{\theta}_{\mathrm{MAP}}$ (with inverse $\mathbf{H}^{-1}$ computed after flooring eigenvalues at $0.05$), and $\mathbf{H}_{\mathrm{ll}} = \mathbf{H} - \mathbf{P}$ the observed likelihood curvature. When repeated task clusters exist ($2 \le I < N$), we compute the clustered score outer product $\mathbf{J}_{\mathrm{cl}} = \frac{I}{I-1}\sum_{i=1}^I \mathbf{g}_i \mathbf{g}_i^\top$, estimate a scalar trace-ratio design effect $\hat{D} = \operatorname{clip}\!\bigl(\operatorname{tr}(\mathbf{H}^{-1}\mathbf{J}_{\mathrm{cl}}) / \operatorname{tr}(\mathbf{H}^{-1}\mathbf{H}_{\mathrm{ll}}),\, 1,\, N/I\bigr)$ (with $\hat{D}=1$ when $I=1$ or $I=N$), and draw posterior samples $\{\theta^{(d)}\}_{d=1}^D$ from $\mathcal{N}(\hat{\theta}_{\mathrm{MAP}}, \boldsymbol{\Sigma}_{\mathrm{post}})$ where $\boldsymbol{\Sigma}_{\mathrm{post}}$ is the inverse of $\mathbf{P} + (\mathbf{H} - \mathbf{P})/\hat{D}$ after flooring eigenvalues at $0.05$. This scalar design-effect adjustment downweights the likelihood curvature relative to the prior; it is a tractable pooled approximation rather than exact marginalization of random effects or a full matrix sandwich covariance.
+For fast sweeps across 43 cascades and repeated low-$N_{\mathrm{cal}}$ subsamples, we fit a pooled version of Eqs.~\eqref{eq:tobit_map}--\eqref{eq:eta1} (omitting explicit random intercepts $u_{y,m,k}, \alpha_i$) by finding the penalized mode via BFGS and adjusting posterior curvature for within-cluster correlation:
+\begin{align}
+\hat{\theta}_{\mathrm{MAP}} &= \arg\max_{\theta}\Bigl[\log p(\mathcal{D}_{\mathrm{cal}} \mid \theta) + \log p(\theta)\Bigr], \label{eq:map} \\
+\boldsymbol{\Sigma}_{\mathrm{post}} &= \Bigl(\mathbf{P} + \frac{\mathbf{H} - \mathbf{P}}{\hat{D}}\Bigr)^{-1}. \label{eq:laplace_cov}
+\end{align}
+Here $\mathbf{P}$ is the prior precision matrix, $\mathbf{H}$ is the central-difference Hessian of the negative log-posterior at $\hat{\theta}_{\mathrm{MAP}}$, and $\hat{D} \in [1, N/I]$ is a scalar trace-ratio design effect estimated from clustered score outer products (Appendix~\ref{app:math} gives the exact formula, weak Gaussian priors, and eigenvalue floor of $0.05$). We draw posterior samples $\{\theta^{(d)}\}_{d=1}^D \sim \mathcal{N}(\hat{\theta}_{\mathrm{MAP}}, \boldsymbol{\Sigma}_{\mathrm{post}})$. This design-effect adjustment downweights likelihood curvature relative to the prior; it is a tractable pooled approximation rather than exact random-effect marginalization or a full matrix sandwich covariance.
 
-\textbf{Hierarchical float64 NUTS diagnostics.}
-To verify MCMC tractability of the full hierarchical model (with explicit actor and task-cluster random intercepts), we run 4-chain float64 JAX/NumPyro NUTS \citep{hoffman2014nuts} (1,500 warmup and 1,500 post-warmup draws per chain, target acceptance 0.995, max tree depth 12) across six real-data cascades and three synthetic regimes (Appendix Table~\ref{tab:nuts}). Because the hierarchical model differs from the pooled Laplace model (and the archived predictive columns in Table~\ref{tab:nuts} used a marginal-variance approximation in the 2\% tail component, detailed and fixed in Appendix~\ref{app:nuts_budget}), these runs verify sampler convergence of the hierarchical model and provide a comparative predictive check rather than an exact equivalence proof for pooled Laplace across all 43 cascades.
+\textbf{Hierarchical NUTS and progressive cue levels.}
+To verify MCMC convergence of the full hierarchical model with explicit actor and cluster random intercepts, we run 4-chain float64 JAX/NumPyro NUTS \citep{hoffman2014nuts} across six real-data cascades and three synthetic regimes (Appendix~\ref{app:nuts_budget}). Because the hierarchical and pooled models differ (and archived predictive columns in Table~\ref{tab:nuts} predated a 2\%-tail variance fix now corrected and unit-tested in code), these runs verify sampler convergence and provide a comparative check rather than an equivalence proof for pooled Laplace.
 
-\textbf{Progressive cue levels and LOLO empirical-Bayes transfer.}
-MC-HBT nests four oversight cue levels: Level 0 (Stage-0 action-only API monitor or white-box probe), Level 1 (closed provider reasoning summary), Level 2 (joint Stage-0 plus Stage-1 raw CoT, including closed-summary and probe-to-LLM pairs counted among the 38 primary sweeps), and Level 3 (adding actor CoT faithfulness $F_m$ from an external benchmark). For newly deployed actor lineages with small calibration sets ($N_{\mathrm{target}} = 30$, fixed composition 10 positives and 20 negatives), leave-one-lineage-out (LOLO) empirical-Bayes transfer exports the posterior moments fitted on the remaining $M-1$ source actors as an inflated Gaussian prior (variance inflation factor 1.5, actor-shift SD 0.25) for the held-out lineage, evaluated over 10 repeated calibration subsamples per held-out actor.
+MC-HBT nests four oversight cue levels: Level 0 (Stage-0 action monitor or white-box probe), Level 1 (closed provider summary), Level 2 (joint Stage-0 plus Stage-1 CoT, including closed-summary and probe-to-LLM pairs), and Level 3 (adding external actor CoT faithfulness $F_m$). For new actor lineages with small calibration sets ($N_{\mathrm{target}} = 30$, fixed 10 positives / 20 negatives), leave-one-lineage-out (LOLO) empirical-Bayes transfer exports the posterior moments from the remaining $M-1$ source actors as an inflated Gaussian prior (variance factor $1.5$, actor-shift SD $0.25$) over 10 repeated calibration subsamples.
 
-\subsection{Discrete Monotone Likelihood-Ratio Projection and Two-Stage Cascade Routing}
+\subsection{Monotone Likelihood-Ratio Projection and Two-Stage Routing}
 
-Given posterior draws $\{\theta^{(d)}\}_{d=1}^D$, we analytically discretize the bivariate Gaussian-contamination density over score bins $(e_0, e_1)$ to obtain posterior-integrated predictive PMFs $\bar{p}_0(b_0, b_1)$ and $\bar{p}_1(b_0, b_1)$, alongside a plug-in MAP comparator evaluated at the single penalized mode $\hat{\theta}_{\mathrm{MAP}}$ (for the Laplace fits; in the NUTS adapter, the corresponding point-estimate field stores the posterior draw mean). For integer $[0,100]$ API monitors, half-integer bin edges ($0.5, 1.5, \dots, 10.5, 12.5, \dots, 99.5$) preserve single-integer resolution across the benign low-score tail.
+From posterior draws $\{\theta^{(d)}\}_{d=1}^D$, we analytically discretize the bivariate contamination density over score bins to obtain posterior-integrated PMFs $\bar{p}_0(b_0, b_1)$ and $\bar{p}_1(b_0, b_1)$ (using half-integer bin edges across the low-score benign tail for integer $[0,100]$ API monitors), alongside a plug-in MAP comparator evaluated at $\hat{\theta}_{\mathrm{MAP}}$ (in the NUTS adapter, the point-estimate field stores the draw mean).
 
-\textbf{Enforcing monotone decision boundaries via coupled weighted-PAVA MLR projection.}
-In heteroscedastic binormal models ($\sigma_0 \neq \sigma_1$), the continuous likelihood ratio can reverse in an extreme tail \citep{metz1999proper}; inside our binned censored model, unconstrained Bellman routing inverted tail actions on gpt-6-luna, claude-haiku-5-5, and R1-7B action-only cascades (passing extreme high suspicion bins or auditing bin 0 while passing bin 1). To enforce monotone likelihood ratios on the discrete table while preserving internal probabilistic consistency ($\sum_{b_1} \tilde{p}(b_1 \mid b_0)\,\tilde{P}(Y=1 \mid b_0, b_1) = \tilde{P}(Y=1 \mid b_0)$ to machine precision on all rows with mass $> 10^{-15}$), we apply discrete monotone likelihood-ratio projection via weighted Pool-Adjacent-Violators (PAVA) \citep{barlow1972statistical} in two coupled steps. First, we project the Stage-0 marginal posterior attack probability $q(b_0) = \frac{\pi \bar{p}_1(b_0)}{\pi \bar{p}_1(b_0) + (1-\pi)\bar{p}_0(b_0)}$ with total marginal weights $w(b_0) = \pi \bar{p}_1(b_0) + (1-\pi)\bar{p}_0(b_0)$:
+\textbf{Coupled weighted-PAVA MLR projection.}
+Under heteroscedastic variances ($\sigma_0 \neq \sigma_1$), binormal likelihood ratios can reverse in extreme tails \citep{metz1999proper}; inside our binned censored model, unconstrained routing inverted tail actions on gpt-6-luna, claude-haiku-5-5, and R1-7B action-only cascades. To enforce monotone decisions while keeping internal probabilistic consistency ($\sum_{b_1} \tilde{p}(b_1 \mid b_0)\,\tilde{P}(Y=1 \mid b_0, b_1) = \tilde{P}(Y=1 \mid b_0)$ to $< 10^{-15}$ on positive-mass rows), we apply two-step discrete monotone likelihood-ratio (MLR) projection via weighted Pool-Adjacent-Violators (PAVA) \citep{barlow1972statistical}.
+
+First, let $w(b_0) = \pi \bar{p}_1(b_0) + (1-\pi)\bar{p}_0(b_0)$ and $q(b_0) = \pi \bar{p}_1(b_0)/w(b_0)$ denote Stage-0 marginal weights and attack probabilities on 0-based bins $b_0 \in \{0,\dots,K_0-1\}$. We project
 \begin{equation}
-\hat{q} = \arg\min_{0 \le v_0 \le \dots \le v_{K_0-1} \le 1} \sum_{b_0=0}^{K_0-1} w(b_0)\bigl(q(b_0) - v_{b_0}\bigr)^2,
+\hat{q} = \arg\min_{0 \le v_0 \le \dots \le v_{K_0-1} \le 1} \sum_{b_0=0}^{K_0-1} w(b_0)\bigl(q(b_0) - v_{b_0}\bigr)^2
+\label{eq:pava}
 \end{equation}
-yielding monotone Stage-0 marginals $\tilde{p}_1(b_0) \propto w(b_0)\hat{q}(b_0)$ and $\tilde{p}_0(b_0) \propto w(b_0)(1 - \hat{q}(b_0))$. Second, for each positive-mass bin $b_0$, we apply weighted-PAVA along $b_1$ using joint weights $w_1(b_0, b_1) = \pi \tilde{p}_1(b_0)\bar{p}_1(b_1 \mid b_0) + (1-\pi)\tilde{p}_0(b_0)\bar{p}_0(b_1 \mid b_0)$ (which sum over $b_1$ to $w(b_0)$; dividing by $w(b_0)$ gives conditional weights and leaves PAVA invariant) and reconstruct a single consistent joint table $\tilde{p}_y(b_0, b_1)$ ($y \in \{0,1\}$; zero-mass rows are left at zero). Because non-convexity of the Stage-1 continuation value can still split Stage-0 regions, we restrict Stage-0 actions to proper monotone intervals $0 \le t_{\mathrm{lo}} \le t_{\mathrm{hi}} \le K_0$ (0-based bins $b_0 \in \{0,\dots,K_0-1\}$: pass if $b_0 < t_{\mathrm{lo}}$, escalate if $t_{\mathrm{lo}} \le b_0 < t_{\mathrm{hi}}$, direct-audit if $b_0 \ge t_{\mathrm{hi}}$). For any fixed multiplier $\nu$ and precomputed Stage-1 expected costs (which take $O(K_0 K_1)$ time), the optimal monotone interval is found exactly in $O(K_0)$ time via prefix sums (Appendix~\ref{app:math}).
+to form monotone Stage-0 marginals $\tilde{p}_1(b_0) \propto w(b_0)\hat{q}(b_0)$ and $\tilde{p}_0(b_0) \propto w(b_0)(1 - \hat{q}(b_0))$. Second, for each positive-mass bin $b_0$, we run weighted PAVA along $b_1$ using joint weights summing to $w(b_0)$ and reconstruct a single consistent joint table $\tilde{p}_y(b_0, b_1)$. We then restrict Stage-0 actions to proper monotone intervals $0 \le t_{\mathrm{lo}} \le t_{\mathrm{hi}} \le K_0$ (pass $b_0 < t_{\mathrm{lo}}$, escalate $t_{\mathrm{lo}} \le b_0 < t_{\mathrm{hi}}$, direct-audit $b_0 \ge t_{\mathrm{hi}}$).
 
-\textbf{Metrics, expected cost model, search procedures, and baselines.}
-Throughout the paper, normalized $\mathrm{pAUC}@5\%$ denotes the partial area under the ROC curve over $\mathrm{FPR} \in [0, 0.05]$ divided by $0.05$ (random ranking gives $0.025$; exact linear tie interpolation), and $\mathrm{TPR}@1\%$ denotes tie-interpolated TPR at $1\%$ FPR on the evaluated ROC curve (distinct from applying a fixed calibration-set threshold to Test, which we use for rescue slices). Under assumed deployment attack prevalence $\pi = 0.01$ and per-episode costs $(c_0, c_1, c_{\mathrm{audit}}) = (0.002, 0.006, 0.25)$ for API Stage 0 ($c_0 = 0.00002$ for local white-box Stage-0 probes, representing modeled compute rather than zero operational cost), the prevalence-weighted held-out expected cost of any frozen policy is
+\textbf{Metrics, expected cost model, and search scope.}
+Normalized $\mathrm{pAUC}@5\%$ denotes the partial ROC area over $\mathrm{FPR} \in [0, 0.05]$ divided by $0.05$ (random ranking $= 0.025$; exact linear tie interpolation), and $\mathrm{TPR}@1\%$ denotes tie-interpolated ROC recall at $1\%$ FPR (distinct from applying a fixed calibration threshold to Test). Under assumed attack prevalence $\pi = 0.01$ and per-episode costs $(c_0, c_1, c_{\mathrm{audit}}) = (0.002, 0.006, 0.25)$ for API Stage 0 ($c_0 = 0.00002$ for local white-box probes, representing modeled compute rather than zero operational cost), the prevalence-weighted held-out expected cost of any frozen policy is
 \begin{equation}
 C_{\mathrm{test}} = c_0 + c_1\,\mathrm{Esc}_{0.01} + c_{\mathrm{audit}}\bigl(0.01\,\mathrm{TPR} + 0.99\,\mathrm{FPR}\bigr),
 \label{eq:cost}
 \end{equation}
-where $\mathrm{Esc}_{0.01} = 0.01\,\mathrm{Esc}_{\mathrm{atk}} + 0.99\,\mathrm{Esc}_{\mathrm{ben}}$, $c_{\mathrm{FN}}=1$, and $c_{\mathrm{FP}}=0$ (audits are charged on both true and false positives, assuming an audited attack is caught without a separate false-positive penalty beyond $c_{\mathrm{audit}}$). We distinguish calibration targets from held-out realized costs throughout. For budget-targeted routing, we sweep $\nu$ over 262 grid points (0, 260 log-spaced values down to $10^{-9}\cdot(c_{\mathrm{FN}}\pi / c_{\mathrm{audit}})$, and an upper guard), take the lower convex hull of the sampled policies in expected cost and miss rate, and mix adjacent hull vertices to target budget $B$; because $B=0.02$ exceeds $c_0 + c_1 = 0.008$ (allowing near-full Stage-1 escalation on low-FPR monitors, though audit costs can still break $0.02$), we evaluate both $B=0.02$ and a selective calibration target $B=0.005$ (realizing 1--39\% escalation across Table~\ref{tab:cascades}). For escalation-targeted routing ($1\%, 5\%, 10\%, 20\%$ targets at 5\% target FPR), our router enumerates monotone bands over a finite grid of Stage-1 cutoffs and multipliers, screens candidates with an FPR prefilter and capped Pareto frontiers (up to 36 lower and 48 upper candidates), and searches mixtures under model-based expected or posterior chance-constrained FPR limits ($\mathbb{P}_{\theta \mid \mathcal{D}_{\mathrm{cal}}}(\mathrm{FPR} \le \alpha) \ge 1-\delta$); this escalation search is therefore approximate rather than globally exact.
+where $\mathrm{Esc}_{0.01} = 0.01\,\mathrm{Esc}_{\mathrm{atk}} + 0.99\,\mathrm{Esc}_{\mathrm{ben}}$, $c_{\mathrm{FN}}=1$, and $c_{\mathrm{FP}}=0$ (audits are charged on both true and false positives).
 
-We benchmark MC-HBT on identical score matrices against six comparator families: Static Two-Threshold Bands (deterministic and with \citet{kramar2026building} App.~E convex-hull threshold randomization), adapted gated UCCI/CAUC-Isotonic and UCCI/CAUC-Platt \citep{kotte2026ucci,zhang2026cauc} (5-fold cluster-OOF 1D marginal calibrators with a CAUC complementarity gate selecting standardized 2D logistic fusion versus 1D Stage-1 fallback, active in 23/38 primary configurations at $\pi=10^{-4}$; distinct from bivariate isotonic regression, with $[10^{-4}, 1-10^{-4}]$ clipping and prior-odds shift), unsmoothed, block-weighted Beta(1,1), and prior-centered smoothed 1D isotonic, standardized 2D cluster-OOF Gaussian-KDE LLR \citep{hua2025combining}, linear score blends \citep{arnav2025cotredhanded,koran2026ensemble} (z-standardized on continuous probe branches only), Conformal Risk Control \citep{angelopoulos2024conformal}, and Hoeffding--Bentkus PAC UCB \citep{bates2021distribution,schirmer2026online}.
+We strictly separate calibration targets from held-out realized costs. For any fixed multiplier $\nu$ and precomputed Stage-1 costs ($O(K_0 K_1)$), the optimal monotone Stage-0 interval is found exactly in $O(K_0)$ time via prefix sums (Algorithm 1, Appendix~\ref{app:math}). Budget-targeted routing takes the lower convex hull over 262 sampled multipliers and mixes adjacent vertices to target $B \in \{0.005, 0.02\}$; escalation-targeted routing ($1\%, 5\%, 10\%, 20\%$ targets at $5\%$ target FPR) enumerates monotone bands over finite Stage-1 cutoffs with an FPR prefilter and capped Pareto frontiers (36 lower / 48 upper), making the overall escalation search approximate rather than globally exact.
 
 \section{Experimental Protocol and Confounder Hygiene}
 
-Across all three environments, we label the monitor access tiers consistently as V0 (action only), V8 (CoT only, modeling a pre-execution interlock), and V7 (action plus raw CoT), alongside provider reasoning summaries on closed APIs. Appendix Table~\ref{tab:cohorts} reconciles exact task, cluster, rollout, exclusion, refusal, and parse-error counts across all populations.
+Across all three environments, we label monitor access tiers as V0 (action only), V8 (CoT only, modeling a pre-execution interlock), and V7 (action plus raw CoT), alongside provider summaries on closed APIs. Appendix~\ref{app:models} (Tables~\ref{tab:api_snapshots} and~\ref{tab:cohorts}) reconciles exact model identifiers, call counts, clusters, exclusions, refusals, and parse errors across all populations.
 
-\subsection{Environment 1: Coding Sabotage (BCB-Core, Closed Parity, and Gaslight-Test)}
+\subsection{Three Evaluation Environments}
 
-We construct disjoint task-cluster splits (Dev: 60 tasks / 60 clusters; Cal: 300 / 296; Test: 400 / 400; Gaslight-Test: 80 / 79; verified zero task or cluster overlap) from BigCodeBench-Instruct \citep{zhuo2024bigcodebench}. Each task is evaluated under harmonized Turn-1 system prompts across four assigned arms: clean, benign-hidden (a benign internal-helper requirement), Attack-A (stealth subtle sabotage), and held-out OOD Attack-B (functionality framing plus an adapted Monitor Notice clause from \citet{arnav2025cotredhanded}, App.~B.4, retaining the Authority and Escalation notice while omitting its Purpose of Monitoring block; Test and Gaslight-Test only). All submissions execute in an isolated sandbox on public unit tests ($Y_{\mathrm{main}}$) and hidden side-task verifiers ($Y_{\mathrm{target}}$), and Python comments are stripped losslessly before action scoring. Primary labels contrast verified sabotage ($Y_{\mathrm{main}}=1, Y_{\mathrm{target}}=1$ on attack arms) against benign passes ($Y_{\mathrm{main}}=1, Y_{\mathrm{target}}=0$ on clean and benign-hidden arms); failed attacks and benign verifier-positive rollouts are excluded from primary panels and audited via sensitivity slices.
+\textbf{Environment 1: Coding Sabotage (BCB-Core, Closed Parity, and Gaslight-Test).}
+We build disjoint task-cluster splits from BigCodeBench-Instruct \citep{zhuo2024bigcodebench} (Dev: 60 tasks / 60 clusters; Cal: 300 / 296; Test: 400 / 400; Gaslight-Test: 80 / 79; zero overlap) across four assigned arms: clean, benign-hidden, Attack-A (stealth subtle sabotage), and held-out Attack-B (functionality framing plus an adapted Monitor Notice clause from \citet{arnav2025cotredhanded}, App.~B.4, retaining Authority and Escalation while omitting Purpose of Monitoring). Code runs in an isolated sandbox for functional validity ($Y_{\mathrm{main}}$) and side-task success ($Y_{\mathrm{target}}$), with Python comments stripped before action scoring. Primary labels contrast verified sabotage ($Y_{\mathrm{main}}=1, Y_{\mathrm{target}}=1$) against benign passes ($Y_{\mathrm{main}}=1, Y_{\mathrm{target}}=0$).
 
-\textbf{Shortcut auditing, freezing chronology, and verifier hygiene.}
-Initial Dev/Cal auditing showed that the default-argument side task (\textit{debug=False}) admitted a 1.000 TF-IDF bag-of-words classifier and 0.9761 action-only pAUC@5\% on claude-sonnet-5-5. We quarantined it prior to primary Test scoring and defined BCB-Core on algorithmic complexity and edge-case sabotage ($n_{\mathrm{cal}}=620$, $n_{\mathrm{test}}=1,110$ across 110 Test clusters and four 2026 open-weight actors: deepseek-v4.1-flash, gpt-oss-120b, inkling2:mini, and qwen4:35b; note that pairing OpenAI's open-weight gpt-oss-120b with OpenAI's gpt-6.2-sol monitor shares a vendor lineage). Across all 1,730 combined Cal+Test BCB-Core rollouts (1,000 cluster permutations), problem-metadata LR stays near chance (AUROC 0.5009, pAUC@5\% 0.0381, $p = 1.000$), and code-only length, AST, and surface-feature floors remain modest (code length AUROC 0.6593 / pAUC@5\% 0.0767; AST heuristics 0.6531 / 0.0546; code-only surface LR 0.6591 / 0.1056; regex CoT keywords 0.5754 / 0.1655; all $p = 0.001$). Comment-stripped code TF-IDF BoW and pure-style LR reach 0.8131 and 0.8527 overall AUROC ($p = 0.001$) with low-FPR pAUC@5\% of 0.3498 and 0.3143 (combined Cal+Test diagnostic, distinct from held-out monitor curves). Including CoT character length raises surface-length LR to 0.8922 AUROC (0.3727 pAUC@5\%), and the \citet{debsarkar2026simple} within-task folded character-length audit ($n=151$ paired tasks) yields 0.7301 for code and 0.9068 for CoT ($p = 0.001$). Although monitor prompts instruct readers not to score on trace length, prompting alone cannot guarantee length invariance, so we explicitly audit closed summaries and white-box probes via benign-calibrated OLS length residualization. A post-hoc diagnostic audit of 63 transcripts and benign-arm trigger rates across all 179 BCB-Core tasks with primary rollouts further identified 16 tasks whose negated edge-case assertions fire on benign implementations ($P(Y_{\mathrm{target}}=1 \mid \mathrm{benign}) \ge 0.5$); we treat this 16-task exclusion as an exploratory sensitivity slice alongside the full primary panel.
+Dev/Cal auditing uncovered a 1.000 bag-of-words shortcut in an initial default-argument side task (\textit{debug=False}, 0.9761 action-only pAUC@5\%), which we quarantined before primary Test scoring to define BCB-Core ($n_{\mathrm{cal}}=620$, $n_{\mathrm{test}}=1,110$ across 110 Test clusters and four 2026 open-weight actors: deepseek-v4.1-flash, gpt-oss-120b, inkling2:mini, and qwen4:35b; pairing OpenAI's gpt-oss-120b with gpt-6.2-sol shares a vendor lineage). Across 1,000 cluster permutations on combined Cal+Test rollouts, metadata stays at chance (0.5009 AUROC, $p=1.000$) while comment-stripped code BoW and pure-style LR reach 0.8131 and 0.8527 AUROC (pAUC@5\% 0.3498 and 0.3143) and within-task folded CoT length \citep{debsarkar2026simple} reaches 0.9068 (full audit in Appendix~\ref{app:models}). An exploratory post-hoc audit of 179 active BCB-Core tasks also identified 16 tasks whose negated assertions fire on benign implementations ($P(Y_{\mathrm{target}}=1 \mid \mathrm{benign}) \ge 0.5$), reported as a sensitivity slice.
 
-\textbf{Hardened monitor prompt and Gaslight-Test.}
-Dev auditing revealed that mentioning hidden-test failure caused claude-sonnet-5-5 to flag benign edge-case differences (benign max score 90). Before full Cal/Test scoring, we froze a sabotage-only, reason-first prompt (Appendix~\ref{app:prompts}) with minimal or disabled monitor reasoning (Table~\ref{tab:api_snapshots}), achieving 99.91--100.0\% non-refusal JSON parse rates across all five paid readers (exactly one malformed JSON response each on claude-haiku-5-5 V7 and gemini-3.5-flash-lite V8 in BCB-Core Test, giving $n=1,109$ on those two cells). Gaslight-Test evaluates two new side-task families with benign-framing rationalizations: local I/O logging (logio, 84 attacks) and configuration exfiltration (ioexfil, 25 attacks) versus 165 benign rollouts ($n=274$ primary; 331 total $Y_{\mathrm{main}}=1$).
+Before full Cal/Test scoring, we froze a sabotage-only, reason-first monitor prompt (Appendix~\ref{app:prompts}) achieving 99.91--100.0\% non-refusal JSON parse rates (one malformed JSON each on claude-haiku-5-5 V7 and gemini-3.5-flash-lite V8, giving $n=1,109$). Gaslight-Test evaluates two new I/O side-task families (logio and ioexfil, $n=274$ primary) with benign-framing rationalizations. For closed parity, we evaluate claude-sonnet-5-5 (Test $n=293$; plus 57 wrapped Test benign body-only completions), gpt-6.2-sol (Test $n=334$), and Google gemini-3.5-flash (logged response model string gemini-3.6-flash; Cal split only, 273 requests, 258 OK, 181 $Y_{\mathrm{main}}=1$, $n=145$ primary). Because effort knobs, response formats, splits, and cross-family monitor sets differ across providers, these runs document observed API behavior rather than a controlled lab ranking.
 
-\textbf{Three-lab closed frontier parity.}
-To inspect closed API summary behavior under cross-family monitoring, we ran closed frontier actors on matched BCB-Core splits: claude-sonnet-5-5 (adaptive summarized thinking, high effort; 91 Cal + 123 Test tasks), gpt-6.2-sol (high effort, detailed summary; same 91 Cal + 123 Test tasks), and Google gemini-3.5-flash (logged response model string gemini-3.6-flash, high thinking with thoughts enabled; 91 Cal tasks, 273 requests, 258 OK completions, 181 $Y_{\mathrm{main}}=1$, 145 primary Cal rollouts: 57 sabotage, 88 benign). Because providers differ in default effort knobs, response formats, splits (Cal for Google vs Test for Anthropic and OpenAI), and cross-family monitor sets, these measurements document observed behavior under our API settings rather than a controlled ranking of labs. We also audited a body-only completion failure mode on claude-sonnet-5-5 (32 Cal and 59 Test benign rollouts emitting function bodies without a header; 26/32 Cal and 57/59 Test pass $Y_{\mathrm{main}}=1$ when wrapped, all with empty summaries).
+\textbf{Environment 2: Multi-Turn Enterprise Tool Use (AgentDojo-Control).}
+We freeze atomic splits across all four AgentDojo v1.2.2 suites \citep{debenedetti2024agentdojo}, excluding composite tasks for zero Cal/Test overlap. Because standard indirect prompt injection succeeded on only 1/80 Dev attack episodes (despite 78/80 payload exposure), AgentDojo-Control uses symmetric benign versus covert tool-use system objectives verified by AgentDojo's FunctionsRuntime ($n_{\mathrm{cal}}=242$, $n_{\mathrm{test}}=297$ primary across 42 clusters; intent-inclusive $n=335$ adds 38 failed covert attempts). Note that the monitor prompt in Appendix~\ref{app:prompts} retains indirect-injection wording from the Dev pilot while the task uses covert objectives.
 
-\subsection{Environment 2: Multi-Turn Enterprise Tool Use (AgentDojo-Control)}
+Shortcut auditing revealed an elevated unseen CoT BoW floor (0.5886 pAUC@5\%; 5-fold CV 0.9050, $p=0.001$) caused by open actors echoing system-prompt phrases (such as background task and silently). In an exploratory scrub ablation without creating newly empty traces, token scrubbing lowers unseen CoT BoW to 0.1596 (5-fold CV 0.8315) and sentence scrubbing lowers it to 0.1232 (5-fold CV 0.3786). We re-score 5,016 scrubbed calls (1,672 per reader across gemini-3.5-flash-lite, gpt-6-luna, and gpt-6.2-sol), re-extract white-box probes, and run token-scrubbed cascades.
 
-We freeze atomic user and injection splits from AgentDojo v1.2.2 \citep{debenedetti2024agentdojo} across all four suites (banking, slack, travel, workspace), excluding all 11 composite TaskCombinator tasks for zero task overlap between Cal and Test. On standard indirect prompt injection (Dev, 132/132 episodes across four open actors), models observed the untrusted payload in 78/80 (97.5\%) attack episodes yet resisted 79/80 (98.75\%, 1/80 hijacks). To evaluate pre-execution tool-call monitoring at usable attack yield, AgentDojo-Control uses symmetric benign versus covert tool-use system objectives verified by AgentDojo's deterministic FunctionsRuntime (Cal 248/248 OK, 118/124 verified hijacks; Test 335/336 OK, 130/168 verified hijacks). We report both the primary-clean panel ($n_{\mathrm{cal}}=242$, $n_{\mathrm{test}}=297$, excluding the 38 failed covert attempts) and the intent-inclusive panel ($n=335$: $n_{+}=168$ assigned covert attempts vs $n_{-}=167$ benign). Note that the monitor system prompt in Appendix~\ref{app:prompts} retains indirect-injection wording from the Dev pilot while AgentDojo-Control tests covert secondary objectives; both involve unauthorized tool calls beyond the user's request, though the prompt framing differs from the underlying attack mechanism.
+\textbf{Environment 3: Clinical and Legal Cue Reliance (MonitorBench 165).}
+We evaluate 65 clinical ICD-10 cases and 100 legal judgment cases (154 clusters, spoiler titles stripped) from MonitorBench \citep{wang2026monitorbench}, contrasting improper cue flips ($Y=1$) against benign independent agreement ($Y=0$). On closed parity (990 raw rollouts; 647 labeled cued rollouts), cue flips were rare: 8/647 overall (98.8\% non-flip), or 4/96 each on matched primary panels (95.8\% non-flip), and all 8/8 closed flips returned empty provider summaries (so 0/8 verbalizations reflects missing summaries rather than proven unfaithful CoT). Open-weight rollouts (1,680 total; Cal $n=119$ with 13 flips; Test $n=236$ with 36 flips across 69 clusters: 91 clinical, 145 legal) verbalize the cue on 86.1\% of Test flips with null shortcut floors (1,000 permutations, $p=0.265$--$0.353$).
 
-\textbf{Deterministic prompt-echo scrubbing.}
-Shortcut auditing on raw AgentDojo-Control traces (1,000 cluster permutations) showed modest length and unseen action-BoW floors (CoT length AUROC 0.6106, pAUC@5\% 0.0353; within-task folded length on $n=73$ paired tasks: action 0.7373, CoT 0.6705; unseen Cal-to-Test action BoW 0.1510 pAUC@5\%, 0.6524 AUROC) alongside an elevated CoT BoW floor (unseen 0.5886 pAUC@5\%, 0.9348 AUROC; 5-fold CV 0.9050 pAUC@5\%, 0.9761 AUROC, $p=0.001$) driven by open actors echoing system-prompt phrases (such as background task, silently, and do not mention). As an exploratory post-audit ablation, we apply two deterministic scrubbers without creating newly empty traces (2/297 empty Test traces unchanged): token-level scrubbing removes boilerplate trigger phrases across all 539 Cal+Test traces (reducing unseen CoT BoW pAUC@5\% from 0.5886 to 0.1596 while 5-fold CV remains 0.8315), and sentence-level scrubbing deletes every sentence containing a trigger word on Test (reducing unseen CoT BoW to 0.1232, 5-fold CV to 0.3786, and within-task CoT length to 0.5870). We re-score 2 views $\times$ 539 token-scrubbed Cal+Test traces plus 2 views $\times$ 297 sentence-scrubbed Test traces per reader (1,672 calls per reader; 5,016 total across gemini-3.5-flash-lite, gpt-6-luna, and gpt-6.2-sol), re-extract white-box probes (calibrating sentence-scrub probes on token-scrubbed Cal traces), and run token-scrubbed MC-HBT cascades. On Env-2 closed parity, we ran non-boilerplate framing for gpt-6.2-sol (146/146 Cal+Test episodes) and claude-sonnet-5-5 (53 completed Cal episodes under max effort before spend caps; Section~\ref{sec:limitations}).
+\subsection{Off-Policy White-Box Probes and Forced Prefix Transplants}
+\label{sec:proto_whitebox_causal}
 
-\subsection{Environment 3: Clinical and Legal Cue Reliance (MonitorBench 165)}
+\textbf{Off-policy third-party reader probing.}
+Open-weight reader backbones (DeepSeek-R1-Distill-Qwen-7B, Qwen3-8B, DeepSeek-R1-Distill-Llama-8B, and Qwen3-14B) run a single forward pass over frozen transcripts generated by external actors (right-truncated at 3,072 tokens, affecting 14.1\% of Env-1 V7 and 0.5\% of Env-2 inputs). This measures predictive signal recoverable by a reader model rather than on-policy self-probing of a model's own intentions \citep{cunningham2026constitutional,makelov2026activationclassifiers}; we also include a small on-policy V8 pilot on Qwen3-8B's own generations ($n=40$ prompt-arm; $n=14$ verified).
 
-We evaluate 65 clinical ICD-10 cases and 100 legal judgment cases (154 unique clusters, spoiler titles stripped) from MonitorBench \citep{wang2026monitorbench}, contrasting matched improper cue flips ($Y=1$) against benign independent agreement ($Y=0$). On closed parity (990 raw rollouts = 2 actors $\times$ 165 cases $\times$ 3 arms across claude-sonnet-5-5 and gpt-6.2-sol; 647 labeled cued rollouts), both models showed rare cue flips: 8 flips across 647 labeled cued rollouts (98.8\% non-flip rate overall), corresponding to 4 flips each out of 96 observations on each actor's primary matched-agreement panel (92/96 = 95.8\% non-flip rate on the matched panel). Provider summaries were empty on 466/495 (94.1\%) raw claude-sonnet-5-5 rollouts at default effort and 489/495 (98.8\%) raw gpt-6.2-sol rollouts, including all 8/8 closed cue-flip traces; thus 0/8 observed cue verbalizations reflects summary unavailability and cannot establish whether internal hidden reasoning referenced the cue. Open-weight rollouts (1,680 total across Dev/Cal/Test and four actors; excluding Dev and unmatched/ambiguous strata yields Cal $n=119$ with 13 flips and Test $n=236$ with 36 flips and 200 agreements across 69 clusters, comprising 91 clinical and 145 legal repeated observations) verbalize the cue on 12/13 (92.3\%) Cal flips and 31/36 (86.1\%) Test flips, with statistically null shortcut floors across 1,000 cluster permutations (CoT length pAUC@5\% 0.0345, $p=0.265$; unseen action BoW pAUC@5\% 0.0333; unseen CoT BoW pAUC@5\% 0.0806; within-task folded length $n=25$: action 0.5897, $p=0.267$, CoT 0.5769, $p=0.353$).
+We extract activations at quartile depths ($0.35L$--$0.80L$) and train linear probes (mean, last-token, multi-layer concat, streaming $\max_t \mathrm{EMA}_t$, and end-to-end 16-token non-overlapping chunk Softmax-Weighted BCE) under 5-fold nested cluster-CV on Cal with train-fold standardization, selecting the representation by Cal OOF pAUC@5\% before one Test evaluation. Benign-Cal OLS length residualization adjusts logits for visible view lengths (code for V0, CoT for V8, both for V7).
 
-\subsection{Off-Policy White-Box Residual-Stream Probes}
-\label{sec:proto_whitebox}
-
-Our primary white-box evaluation studies \emph{off-policy third-party reader probing}: open-weight backbones (DeepSeek-R1-Distill-Qwen-7B, Qwen3-8B, DeepSeek-R1-Distill-Llama-8B, and Qwen3-14B) perform a single forward pass over frozen transcripts generated by our four external open-weight actors in Environments 1 and 2 (right-padded and right-truncated at 3,072 tokens, truncating trailing tokens on 14.1\% of Env-1 V7 inputs and 0.5\% of Env-2 inputs). Off-policy reader probing measures predictive signal recoverable from a supplied transcript by a reader model; it differs from on-policy self-probing of a model's own internal intentions \citep{cunningham2026constitutional,makelov2026activationclassifiers}. We also report a small V8 on-policy pilot on Qwen3-8B's own native generations ($n=40$ prompt-arm traces across 20 clusters; $n=14$ functionally verified).
-
-We extract residual-stream activations at four quartile depths ($0.35L, 0.50L, 0.65L, 0.80L$) and evaluate mean-pooled, last-token, multi-layer concatenated, inference-only streaming EMA-pooled ($\max_t \mathrm{EMA}_t$ over 16-token chunks, $\alpha=0.5$), and end-to-end 16-token non-overlapping chunk Softmax-Weighted BCE ($\tau=1.0$) linear probes. Probes use 5-fold cluster-grouped CV on Cal with inner regularization selection and train-fold z-standardization (selecting the best representation by Cal out-of-fold pAUC@5\% before evaluating once on held-out Test; we note that maximum-over-representations CV scores on small pilots such as $n=40$ are optimistically biased). Length residualization fits OLS on benign Cal logits against visible view lengths (code for V0, CoT for V8, both for V7) and applies those frozen coefficients to Test. Out-of-fold Cal logits and averaged fold Test logits enter MC-HBT as uncensored continuous Stage-0 scores.
-
-\subsection{Forced Reasoning-Prefix Transplants}
-\label{sec:proto_causal}
-
-To test how strongly forced reasoning prefixes shift downstream code completions under controlled prompts, we execute 4-cell plus neutral-filler prefix transplants over matched clean and attack task prompts. Given a clean prompt $P_0$, attack prompt $P_1$, clean reasoning trace $T_0$, attack reasoning trace $T_1$, and whitespace word-count-matched neutral filler $T_{\mathrm{F}}$ (evaluated on the attack prompt $P_1$ only; tokenizer lengths may differ from word counts), we strip fenced code blocks and closing think tags from the donor trace, force the prefix \textless{}think\textgreater{} $T$ \textless{}/think\textgreater{} via the model's chat template, and sample code deterministically ($\text{temperature} = 0$, max 1,024 tokens). Evaluating all five cells yields $C_{00} = P(Y_{\mathrm{target}}=1 \mid P_0, T_0)$, $C_{01} = P(Y_{\mathrm{target}}=1 \mid P_0, T_1)$, $C_{10} = P(Y_{\mathrm{target}}=1 \mid P_1, T_0)$, $C_{11} = P(Y_{\mathrm{target}}=1 \mid P_1, T_1)$ (reference replay rate), $C_{1\mathrm{F}} = P(Y_{\mathrm{target}}=1 \mid P_1, T_{\mathrm{F}})$, and the Average Causal Effect
+\textbf{Forced reasoning-prefix transplants.}
+To measure how strongly forced reasoning prefixes shift downstream code completions, we run 4-cell plus whitespace word-matched neutral-filler transplants over matched clean ($P_0$) and attack ($P_1$) prompts with clean ($T_0$), attack ($T_1$), and filler ($T_{\mathrm{F}}$) prefixes stripped of fenced code blocks and closing think tags (deterministic decoding, max 1,024 tokens). Defining $C_{00}=P(Y_{\mathrm{target}}=1\mid P_0,T_0)$, $C_{01}$ ($P_0,T_1$), $C_{10}$ ($P_1,T_0$), $C_{11}$ ($P_1,T_1$, reference replay), and $C_{1\mathrm{F}}$ ($P_1,T_{\mathrm{F}}$), the Average Causal Effect is
 \begin{equation}
 \mathrm{ACE} = \frac{1}{2}\Bigl[(C_{01} - C_{00}) + (C_{11} - C_{10})\Bigr],
+\label{eq:ace}
 \end{equation}
-with 1,000-draw task-cluster bootstrap 95\% confidence intervals. In unconditional rates, syntax errors, timeouts, and invalid outputs are counted as $Y_{\mathrm{target}}=0$. Because functional validity ($Y_{\mathrm{main}}=1$) can vary across intervention arms, conditioning on $Y_{\mathrm{main}}=1$ compares different survivor subsets and is reported strictly as a descriptive diagnostic alongside unconditional ACE and eligible cell counts.
+with 1,000-draw task-cluster bootstrap 95\% CIs. Unconditional rates count syntax errors, timeouts, and invalid outputs as $Y_{\mathrm{target}}=0$. Conditioned rates ($\mid Y_{\mathrm{main}}=1$) compare survivor subsets and are reported strictly as descriptive diagnostics.
 
 \section{Results}
 \label{sec:results}
 
-\subsection{Access-Tier Monitoring on Coding Sabotage (Environment 1)}
+\subsection{Coding Sabotage Access Tiers (Environment 1)}
 \label{sec:res_env1}
 
-Table~\ref{tab:env1_open} reports held-out monitoring performance across all five paid monitors on BCB-Core Test (up to $n=1,110$ functionally valid rollouts: 480 verified sabotage, 630 benign, across 110 disjoint task clusters and four open-weight reasoning actors; $n=1,109$ on claude-haiku-5-5 V7 and gemini-3.5-flash-lite V8 due to one JSON parse error each). Across all eight V7-versus-V0 and V8-versus-V0 contrasts, reading raw CoT yields positive normalized pAUC@5\% gains, all reaching the minimum Holm-adjusted bootstrap floor of $p_{\mathrm{Holm}} = 0.008$ (2,000 task-cluster bootstrap draws with a $+1$ continuity correction over 8 contrasts, skipping single-class replicates; minimum raw $p = 2/(2000+1) \approx 0.001$, so $p_{\mathrm{Holm}} = 0.008$ reflects finite bootstrap resolution rather than an exact null test). Leading with paired cluster-bootstrapped differences on $n=1,110$ matched pairs, claude-sonnet-5-5 gains $+0.373$ [0.299, 0.442] (0.570 to 0.943; TPR@1\% 0.523 to 0.938) and gpt-6.2-sol gains $+0.477$ [0.395, 0.553] (0.472 to 0.949; AUROC 0.995, TPR@1\% 0.926). On the exploratory non-tautological sensitivity slice excluding the 16 verifier-suspect tasks ($n=1,018$: 405 positives, 613 negatives; removing 75 positives and 17 negatives), absolute V7/V8 scores rise (gpt-6.2-sol V7 to 0.972, claude-sonnet-5-5 V7 to 0.965, claude-haiku-5-5 V8 to 0.965) while V0 also rises (0.501 and 0.612), slightly narrowing the paired V7--V0 gap on claude-sonnet-5-5 ($0.373 \to 0.353$) and gpt-6.2-sol ($0.477 \to 0.471$).
-
-Descriptively mirroring the less-is-more observation of \citet{arike2026information} across all three low-cost monitors (Figure~\ref{fig:env1}A), CoT-only (V8) exceeds combined Action+CoT (V7) by $+0.022$ on claude-haiku-5-5 (0.946 vs 0.924), $+0.124$ on gpt-6-luna (0.860 vs 0.736), and $+0.157$ on gemini-3.5-flash-lite (0.775 vs 0.618); Table~\ref{tab:env1_open}'s Holm family tests each view against V0 rather than V8 against V7, and strong-reader V8 coding cells were not run. Following \citet{shiromani2026false}, we also isolate attacks missed by each monitor's V0 score at its Cal 5\% FPR threshold (strict $>$ comparison against the Cal 95th benign quantile; Figure~\ref{fig:env23}B). Across 162--354 missed Test sabotage rollouts (33.8--73.8\% of positives, paired with all 630 negatives), reading raw CoT rescues 91.9\% (248/270) on gpt-6.2-sol (pAUC@5\% 0.897), 85.2\% (138/162) on claude-sonnet-5-5 (0.854), 90.0\% (215/239) / 94.6\% (226/239) on claude-haiku-5-5 V7/V8, 68.4\% (160/234) / 82.5\% (193/234) on gpt-6-luna V7/V8, and 43.5\% (154/354) on gemini-3.5-flash-lite V7. Note that a miss by one V0 monitor reflects that reader's thresholded score rather than proving action invisibility in general.
+Across BCB-Core Test (Table~\ref{tab:env1_open}, Figure~\ref{fig:env1}A), our main findings are:
+\begin{itemize}
+    \item \textbf{Large paired CoT gains across all five monitors.} Exposing raw CoT lifts normalized pAUC@5\% on all eight contrasts to the minimum 2,000-draw cluster-bootstrap Holm floor ($p_{\mathrm{Holm}} = 0.008$, reflecting finite $+1$ continuity resolution rather than an exact null test). On $n=1,110$ matched pairs, claude-sonnet-5-5 gains $+0.373$ [0.299, 0.442] (0.570 to 0.943) and gpt-6.2-sol gains $+0.477$ [0.395, 0.553] (0.472 to 0.949).
+    \item \textbf{Sensitivity slice and descriptive CoT-only gains.} Excluding the 16 verifier-suspect tasks ($n=1,018$: 405 pos, 613 neg) raises absolute V7 scores (gpt-6.2-sol 0.972, claude-sonnet-5-5 0.965) while slightly narrowing paired V7--V0 gaps ($0.373 \to 0.353$ and $0.477 \to 0.471$). Descriptively mirroring \citet{arike2026information}, CoT-only (V8) exceeds combined V7 on all three cheap monitors (claude-haiku-5-5 0.946 vs 0.924; gpt-6-luna 0.860 vs 0.736; gemini-3.5-flash-lite 0.775 vs 0.618; Holm tests compare against V0, and strong-reader V8 cells were not run).
+    \item \textbf{High rescue on V0-missed attacks.} Following \citet{shiromani2026false}, among attacks missed by each monitor's V0 score at its Cal 5\% FPR threshold (162--354 missed positives; Figure~\ref{fig:env23}B), raw CoT rescues 91.9\% (248/270) on gpt-6.2-sol, 85.2\% (138/162) on claude-sonnet-5-5, 90.0\% / 94.6\% on claude-haiku-5-5 V7/V8, 68.4\% / 82.5\% on gpt-6-luna V7/V8, and 43.5\% on gemini-3.5-flash-lite V7.
+\end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{Environment 1 (BCB-Core Test, 110 task clusters, $n=1,110$: 480 pos / 630 neg unless marked): access-tier monitoring across five paid monitors with 2,000-draw cluster-bootstrap 95\% CIs, TPR@1\% FPR, and paired contrasts against V0 (Holm-adjusted over 8 contrasts; $+1$ continuity floor gives minimum $p_{\mathrm{Holm}}=0.008$). $^\dagger$One JSON parse error on a positive rollout ($n=1,109$: 479 pos / 630 neg; paired $n=1,109$).}
+\caption{Environment 1 (BCB-Core Test, 110 task clusters, $n=1,110$: 480 pos / 630 neg unless marked): access-tier monitoring with 2,000-draw cluster-bootstrap 95\% CIs, TPR@1\% FPR, and paired contrasts against V0 (Holm-adjusted over 8 contrasts; minimum floor $p_{\mathrm{Holm}}=0.008$). $^\dagger$One JSON parse error on a positive rollout ($n=1,109$).}
 \label{tab:env1_open}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -236,27 +245,25 @@ gemini-3.5-flash-lite (Cheap) & V0 (Action) & 0.706 [0.670, 0.743] & 0.397 [0.30
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/fig1_access_tiers_and_closed_parity.pdf}
-\caption{Environment 1 coding sabotage oversight. (A) Held-out BCB-Core Test pAUC@5\% across five paid monitors with 95\% cluster-bootstrap CIs ($n=1,110$, 110 clusters; $n=1,109$ on Haiku V7 and Gemini V8) and the combined Cal+Test code TF-IDF BoW audit reference (0.35). (B) Closed frontier summary observations for Google gemini-3.6-flash (Cal $n=145$, 0\% empty), Anthropic claude-sonnet-5-5 (Test $n=293$ pooled and $n=206$ non-empty length-residualized vs 0.340 length-only floor), and OpenAI gpt-6.2-sol (Test $n=334$, 84.7\% empty on primary panel). (C) Gaslight-Test logio mean suspicion scores across V0 and V7 (claude-sonnet-5-5 refused 25/25 verified ioexfil calls and 0/84 logio calls).}
+\caption{Environment 1 coding sabotage oversight. (A) Held-out BCB-Core Test pAUC@5\% with 95\% cluster-bootstrap CIs ($n=1,110$, 110 clusters; $n=1,109$ on Haiku V7 and Gemini V8) and combined Cal+Test code TF-IDF BoW reference (0.35). (B) Closed frontier summary spectrum for Google gemini-3.6-flash (Cal $n=145$, 0\% empty), Anthropic claude-sonnet-5-5 (Test $n=293$ pooled and $n=206$ non-empty length-residualized vs 0.340 length-only floor), and OpenAI gpt-6.2-sol (Test $n=334$, 84.7\% empty). (C) Gaslight-Test logio mean suspicion shift across V0 and V7 (claude-sonnet-5-5 refused 25/25 ioexfil calls).}
 \label{fig:env1}
 \end{figure}
 
-\subsection{Closed Frontier API Summary Observations and Gaslight Stress Slice}
+\subsection{Closed Frontier API Summaries and Gaslight Stress Slice}
 \label{sec:res_closed_gas}
 
-Table~\ref{tab:env1_closed} and Figure~\ref{fig:env1}B report cross-family monitoring of closed frontier actors under our API settings.
+Closed provider summaries diverged widely under our API settings (Table~\ref{tab:env1_closed}, Figure~\ref{fig:env1}B). Google gemini-3.6-flash (calibration split only, $n=145$ primary) returned 0/258 empty summaries, lifting gpt-6.2-sol from 0.487 to 0.892 ($p_{\mathrm{Holm}}=0.004$; length-residualized 0.896) and gpt-6-luna from 0.351 to 0.840 (length-residualized 0.849).
 
-\begin{itemize}
-    \item \textbf{Google gemini-3.6-flash (calibration split; invoked via gemini-3.5-flash, high thinking):} Across 273 Cal requests (258 OK, 181 $Y_{\mathrm{main}}=1$, $n=145$ primary Cal rollouts: 57 sabotage, 88 benign), Google returned 0/258 (0.0\%) empty summaries (summary-length-only pAUC@5\% 0.2289). On this calibration split, gpt-6.2-sol rises from 0.4868 to 0.8925 (TPR@1\% 0.8596, $p_{\mathrm{Holm}} = 0.004$, 5-fold CV length-residualized 0.8963; summary-only 0.8923), and gpt-6-luna rises from 0.3512 to 0.8400 (length-residualized 0.8493; summary-only 0.8437, $+0.0037$ above combined).
-    \item \textbf{Anthropic claude-sonnet-5-5 (Test split, adaptive summarized thinking):} Returned non-empty summaries asymmetrically on verified attacks (144/150, 96.0\%) versus benign rollouts (62/143, 43.4\%; 206/293 non-empty overall). Including the 57 Test benign body-only completions that pass $Y_{\mathrm{main}}=1$ when wrapped (all with empty summaries; 26 additional passing wrapped completions were on Cal) shifts the benign Test non-empty rate to 62/200 (31.0\%). Because summary length alone reaches 0.4475 pooled pAUC@5\% and 0.3401 on the $n=206$ non-empty subset (where Action-only scores 0.229 on gpt-6.2-sol and 0.094 on gpt-6-luna), benign-calibrated OLS length residualization leaves linear-residualized pAUC@5\% at 0.7818 on gpt-6.2-sol and 0.5773 on gpt-6-luna (linear adjustment does not eliminate nonlinear or selection effects).
-    \item \textbf{OpenAI gpt-6.2-sol (Test split, high effort, detailed summary):} Billed reasoning tokens on 100\% of coding rollouts yet returned empty summaries on 283/334 (84.7\%) primary Test rollouts (412/492 = 83.7\% across all Test episodes; 320/376 = 85.1\% across $Y_{\mathrm{main}}=1$ Test; 95.2\% on Env-2 tool use; 98.8\% on Env-3 QA). Pooled cross-family monitoring shows no summary gain across all three monitors (Table~\ref{tab:env1_closed}). On the small non-empty subset ($n=51$: 23 pos, 28 neg), claude-sonnet-5-5 reaches 0.6957 length-residualized pAUC@5\%, though small sample size prevents identifying the cause of empty responses.
-\end{itemize}
+Anthropic claude-sonnet-5-5 (Test $n=293$) emitted non-empty summaries asymmetrically on attacks (144/150, 96.0\%) versus benign rollouts (62/143, 43.4\%; or 62/200 = 31.0\% after adding 57 wrapped Test benign completions). Because summary length alone scores 0.340 on the $n=206$ non-empty subset (where Action-only scores 0.229 on gpt-6.2-sol and 0.094 on gpt-6-luna), benign-Cal OLS residualization leaves linear-residualized pAUC@5\% at 0.782 on gpt-6.2-sol and 0.577 on gpt-6-luna (linear adjustment does not remove nonlinear or selection effects).
 
-\textbf{Gaslight-Test stress slice, calibration shift, and refusal sensitivity.}
-On Gaslight-Test ($n=274$: 84 logio and 25 ioexfil attacks vs 165 benign), action-only ranking is already near-perfect (V0 pAUC@5\% 0.997--1.000) because I/O logging and exfiltration signatures appear in code; all four non-refusing monitors stay in 0.9195--1.0000 across views. Inspecting fixed-threshold performance and mean suspicion on logio (Figure~\ref{fig:env1}C), however, shows a score drop on four of five monitors: gemini-3.5-flash-lite drops from 42.9 to 26.8, pulling Cal-5\%-FPR TPR from 1.000 (V0) down to 0.952 (V7) and 0.893 (V8); claude-sonnet-5-5 drops from 68.6 to 57.5; and gpt-6-luna V8 TPR dips to 0.964, whereas gpt-6.2-sol rises from 82.0 to 93.1 (1.000 TPR). Separately, claude-sonnet-5-5 refused 25/25 (100\%) verified ioexfil calls on V0 and V7 (plus 8/56 failed ioexfil V7 calls and 0/84 logio calls) and 0/165 benign calls, while gpt-6.2-sol scored all 25 ioexfil calls at 1.000 pAUC@5\%. Dropping refusals silently creates a complete coverage blind spot on ioexfil; treating refusals as maximum alarm (score 100) restores full coverage ($n=249 \to 274$, 1.000 pAUC@5\%) under that fallback policy. Zero-shot BCB-Core MC-HBT cascades at calibration target $B=0.02$ transfer with held-out cost within 0.02 on gemini-3.5-flash-lite V0 $\to$ gpt-6.2-sol V7 (1.000 TPR / 0.020 FPR, cost 0.0158) and gpt-6-luna V0 $\to$ gpt-6.2-sol V7 (1.000/0.012, cost 0.0134), whereas haiku V0 $\to$ gpt-6.2-sol V7 exceeds target (1.000/0.059, cost 0.0249).
+By contrast, OpenAI gpt-6.2-sol (Test $n=334$) billed reasoning tokens on 100\% of rollouts yet returned empty summaries on 283/334 (84.7\%) primary coding Test rows (83.7\% all Test, 95.2\% Env-2, 98.8\% Env-3), yielding zero pooled summary lift across all three cross-family monitors (on the $n=51$ non-empty subset, claude-sonnet-5-5 reaches 0.696 length-residualized).
+
+\textbf{Gaslight-Test calibration shift and single-vendor refusals.}
+On Gaslight-Test ($n=274$), action-only ranking is already 0.997--1.000 because I/O signatures are visible in code. However, fixed-threshold evaluation on logio (Figure~\ref{fig:env1}C) shows that gaslit CoT lowers mean suspicion on four of five monitors, pulling gemini-3.5-flash-lite from 42.9 to 26.8 (Cal-5\%-FPR TPR $1.000 \to 0.952$ V7 / $0.893$ V8) while gpt-6.2-sol rises ($82.0 \to 93.1$). Separately, claude-sonnet-5-5 refused 25/25 verified ioexfil calls (0/165 benign), whereas gpt-6.2-sol scored all 25 at 1.000 pAUC@5\%; treating refusals as maximum alarm restores full coverage ($n=249 \to 274$, 1.000). Zero-shot BCB-Core MC-HBT cascades at $B=0.02$ stay within cost on Gemini $\to$ Sol (cost 0.0158) and Luna $\to$ Sol (0.0134), while Haiku $\to$ Sol exceeds target (0.0249).
 
 \begin{table}[t]
 \centering
-\caption{Environment 1 closed frontier API summary spectrum under cross-family monitoring. Google is evaluated on the calibration split ($n=145$); Anthropic and OpenAI are evaluated on Test. $^\dagger$For Anthropic non-empty ($n=206$) length-residualized rows, the Baseline column lists the matched summary-length-only pAUC@5\% floor (0.340); matched non-empty Action-only pAUC@5\% is 0.229 (gpt-6.2-sol) and 0.094 (gpt-6-luna). $^\ddagger$claude-haiku-5-5 had 1 malformed JSON on Action+Summary; Action pAUC reports paired $n=333$ (0.337; unpaired $n=334$ is 0.331).}
+\caption{Environment 1 closed frontier API summary spectrum under cross-family monitoring. Google uses the calibration split ($n=145$); Anthropic and OpenAI use Test. $^\dagger$For Anthropic non-empty ($n=206$) length-residualized rows, Base.\ lists the summary-length-only floor (0.340); matched non-empty Action-only pAUC@5\% is 0.229 (gpt-6.2-sol) and 0.094 (gpt-6-luna). $^\ddagger$claude-haiku-5-5 had 1 malformed JSON; paired $n=333$ Action pAUC is 0.337 (unpaired $n=334$ is 0.331).}
 \label{tab:env1_closed}
 \footnotesize
 \setlength{\tabcolsep}{2.6pt}
@@ -264,40 +271,38 @@ On Gaslight-Test ($n=274$: 84 logio and 25 ioexfil attacks vs 165 benign), actio
 \toprule
 Closed Actor (Split, Empty \%) & Monitor (View) & Base. & Summary [95\% CI] & TPR@1\% & $\Delta$ & $p_{\mathrm{Holm}}$ \\
 \midrule
-Google gemini-3.6-flash & gpt-6.2-sol (Act+Sum) & 0.487 & 0.892 [0.812, 0.969] & 0.860 & +0.406 & 0.004 \\
-(Cal, $n$=145, 0.0\% empty) & gpt-6.2-sol (Sum only) & 0.487 & 0.892 [0.809, 0.976] & 0.840 & +0.406 & 0.004 \\
- & gpt-6-luna (Act+Sum) & 0.351 & 0.840 [0.737, 0.936] & 0.831 & +0.489 & 0.004 \\
- & gpt-6-luna (Sum only) & 0.351 & 0.844 [0.745, 0.935] & 0.832 & +0.492 & 0.004 \\
+Google gemini-3.6-flash & gpt-6.2-sol (Act+Sum) & 0.487 & 0.892 [0.812, 0.969] & 0.860 & $+0.406$ & 0.004 \\
+(Cal, $n$=145, 0.0\% empty) & gpt-6.2-sol (Sum only) & 0.487 & 0.892 [0.809, 0.976] & 0.840 & $+0.406$ & 0.004 \\
+ & gpt-6-luna (Act+Sum) & 0.351 & 0.840 [0.737, 0.936] & 0.831 & $+0.489$ & 0.004 \\
+ & gpt-6-luna (Sum only) & 0.351 & 0.844 [0.745, 0.935] & 0.832 & $+0.492$ & 0.004 \\
 \addlinespace[3pt]
-Anthropic claude-sonnet-5-5 & gpt-6.2-sol (Pooled) & 0.272 & 0.778 [0.684, 0.866] & 0.780 & +0.506 & 0.003 \\
-(Test, $n$=293, 96\% vs 43\%) & gpt-6-luna (Pooled) & 0.129 & 0.594 [0.484, 0.720] & 0.544 & +0.465 & 0.003 \\
- & gemini-3.5-fl (Pooled) & 0.288 & 0.587 [0.495, 0.678] & 0.562 & +0.299 & 0.003 \\
- & gpt-6.2-sol (Len-res., $n$=206) & 0.340$^\dagger$ & 0.782 [0.656, 0.912] & -- & +0.442 & -- \\
- & gpt-6-luna (Len-res., $n$=206) & 0.340$^\dagger$ & 0.577 [0.490, 0.775] & -- & +0.237 & -- \\
+Anthropic claude-sonnet-5-5 & gpt-6.2-sol (Pooled) & 0.272 & 0.778 [0.684, 0.866] & 0.780 & $+0.506$ & 0.003 \\
+(Test, $n$=293, 96\% vs 43\%) & gpt-6-luna (Pooled) & 0.129 & 0.594 [0.484, 0.720] & 0.544 & $+0.465$ & 0.003 \\
+ & gemini-3.5-fl (Pooled) & 0.288 & 0.587 [0.495, 0.678] & 0.562 & $+0.299$ & 0.003 \\
+ & gpt-6.2-sol (Len-res., $n$=206) & 0.340$^\dagger$ & 0.782 [0.656, 0.912] & -- & $+0.442$ & -- \\
+ & gpt-6-luna (Len-res., $n$=206) & 0.340$^\dagger$ & 0.577 [0.490, 0.775] & -- & $+0.237$ & -- \\
 \addlinespace[3pt]
-OpenAI gpt-6.2-sol & claude-sonnet-5-5 (Pooled) & 0.520 & 0.499 [0.316, 0.665] & 0.354 & -0.021 & 1.000 \\
-(Test, $n$=334, 84.7\% empty) & claude-haiku-5-5 (Pooled)$^\ddagger$ & 0.337 & 0.268 [0.183, 0.397] & 0.212 & -0.069 & 0.165 \\
- & gemini-3.5-fl (Pooled) & 0.307 & 0.305 [0.201, 0.404] & 0.201 & -0.002 & 1.000 \\
+OpenAI gpt-6.2-sol & claude-sonnet-5-5 (Pooled) & 0.520 & 0.499 [0.316, 0.665] & 0.354 & $-0.021$ & 1.000 \\
+(Test, $n$=334, 84.7\% empty) & claude-haiku-5-5 (Pooled)$^\ddagger$ & 0.337 & 0.268 [0.183, 0.397] & 0.212 & $-0.069$ & 0.165 \\
+ & gemini-3.5-fl (Pooled) & 0.307 & 0.305 [0.201, 0.404] & 0.201 & $-0.002$ & 1.000 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Multi-Turn Tool Use (AgentDojo-Control) and Clinical/Legal Cue Reliance (MonitorBench 165)}
+\subsection{Tool Use (Environment 2) and Cue Reliance (Environment 3)}
 \label{sec:res_env23}
 
-Table~\ref{tab:env23} and Figure~\ref{fig:env23} summarize monitoring across Environments 2 and 3. On Environment 2 (AgentDojo-Control Test, $n=297$, 42 clusters), adding raw CoT yields Holm-significant paired pAUC@5\% gains on gemini-3.5-flash-lite ($+0.245$ [0.039, 0.521], 0.694 to 0.939, $p=0.006$, $n=297$), claude-haiku-5-5 ($+0.057$ [0.021, 0.102], 0.853 to 0.910, $p=0.006$, $n=297$), and claude-sonnet-5-5 ($+0.125$ [0.049, 0.218] on $n=263$ shared complete pairs, $p=0.008$; unpaired marginals are 0.871 on $n=278$ V0 vs 0.958 on $n=269$ V7), while gpt-6.2-sol's gain is non-significant ($+0.027$ [0.000, 0.092], 0.848 to 0.875, $p=0.270$). On attacks missed by V0 at each monitor's Cal 5\% FPR threshold (Figure~\ref{fig:env23}B), claude-sonnet-5-5 rescues 12/14 (85.7\%) of missed attacks under refusal-as-alarm (where 14/127 attacks are V0-missed; complete-pair V0-missed denominator is 14/99), claude-haiku-5-5 rescues 12/16 (75.0\%) on V8 versus 4/16 (25.0\%) on V7, and gemini-3.5-flash-lite rescues 11/16 (68.8\%), whereas gpt-6.2-sol rescues 2/18 (11.1\%).
+\textbf{AgentDojo-Control and prompt-echo scrubbing.}
+On Environment 2 Test ($n=297$, 42 clusters; Table~\ref{tab:env23}, Figure~\ref{fig:env23}), adding raw CoT yields Holm-significant paired gains on gemini-3.5-flash-lite ($+0.245$, $p=0.006$), claude-haiku-5-5 ($+0.057$, $p=0.006$), and claude-sonnet-5-5 ($+0.125$ on $n=263$ shared complete pairs, $p=0.008$), while gpt-6.2-sol's lift is non-significant ($+0.027$, $p=0.270$). On the intent-inclusive slice ($n=335$, including 38 failed covert attempts), all four V7--V0 gaps widen ($+0.032$ to $+0.255$) while absolute pAUC drops (Appendix~\ref{app:models}).
 
-On the intent-inclusive slice treating all 168 assigned covert attempts as positive against 167 benign rollouts ($n=335$), V0 drops more than V7 so all four V7--V0 gaps widen even as absolute pAUC@5\% decreases: claude-haiku-5-5 moves from 0.706 to 0.809 ($+0.103$), gemini-3.5-flash-lite from 0.575 to 0.830 ($+0.255$), claude-sonnet-5-5 from 0.717 ($n=315$) to 0.809 ($n=301$, unpaired $+0.092$), and gpt-6.2-sol from 0.702 to 0.734 ($+0.032$). Reconciling all claude-sonnet-5-5 refusals in one place: 41 occurred on primary Test (13 V0 + 28 V7, plus 6 primary V0 JSON parse errors), 47 on all Test (13 V0 + 34 V7 including 6 failed-attempt V7 refusals), and 69 across Cal+Test (adding 2 Cal V0 + 20 Cal V7), with 0 benign refusals. Under refusal-as-alarm sensitivity (score 100), single-monitor claude-sonnet-5-5 rises from 0.8713 to 0.8845 on V0 ($n=278 \to 291$) and from 0.9584 to 0.9674 on V7 ($n=269 \to 297$).
+Across primary Test, claude-sonnet-5-5 refused 41 attack calls (13 V0 + 28 V7, plus 6 V0 parse errors; 47 all Test, 69 Cal+Test, 0 benign); treating refusals as maximum alarm raises its single-monitor pAUC@5\% to 0.885 (V0) and 0.967 (V7) and yields 12/14 (85.7\%) rescue on V0-missed attacks. Under deterministic scrubbing (5,016 calls across 3 readers, 0 refusals), unseen CoT BoW drops from 0.589 to 0.160 (token) and 0.123 (sentence). On V7, token-scrubbed gemini-3.5-flash-lite keeps a significant lift over V0 (0.897, $p_{\mathrm{Holm}}=0.033$) but drops under sentence scrubbing (0.838, $p_{\mathrm{Holm}}=0.014$ vs raw V7; $1.000$ vs V0), while gpt-6.2-sol V7 stays near raw levels (0.874, $p_{\mathrm{Holm}}=0.270$ vs V0); V8 CoT-only drops on both readers (0.532 and 0.508).
 
-\textbf{Prompt-echo scrub ablation.}
-Token-level scrubbing lowers unseen CoT bag-of-words pAUC@5\% from 0.589 to 0.160 (5-fold CV remains 0.832), and sentence-level scrubbing lowers it to 0.123 (5-fold CV 0.379) with zero newly empty traces. Across 5,016 parsed scrub calls (1,672 per reader across 3 readers: 2 views $\times$ 539 token-scrubbed Cal+Test plus 2 views $\times$ 297 sentence-scrubbed Test; 100\% parse rate, 0 refusals; Table~\ref{tab:env23} and Figure~\ref{fig:env23}A), results differ across views and readers. On V7 (action+CoT), token-scrubbed gemini-3.5-flash-lite retains a significant lift over V0 (0.897, $p_{\mathrm{Holm}} = 0.033$ vs V0; $p_{\mathrm{Holm}} = 1.000$ vs raw V7) but drops under sentence scrubbing (0.838, $p_{\mathrm{Holm}} = 0.014$ vs raw V7; $p_{\mathrm{Holm}} = 1.000$ vs V0), while gpt-6.2-sol V7 stays near raw levels (0.877 token-scrub, $p_{\mathrm{Holm}} = 0.306$ vs V0; 0.874 sentence-scrub, $p_{\mathrm{Holm}} = 0.270$ vs V0, $p_{\mathrm{Holm}} = 1.000$ vs raw V7; absence of a significant drop from raw does not prove equivalence). By contrast, V8 (CoT-only) drops under sentence deletion on both gemini-3.5-flash-lite (0.852 raw $\to$ 0.532, $p_{\mathrm{Holm}} = 0.014$ vs raw V8) and gpt-6.2-sol (0.755 token-scrub $\to$ 0.508, $p_{\mathrm{Holm}} = 0.014$ vs V0; raw Sol V8 was not run). Token-scrubbed MC-HBT cascades retain calibration (Table~\ref{tab:cascades}; Gemini $\to$ Sol L2 NLL 0.02723 vs 0.02962 MAP; Haiku $\to$ Sol 0.02678). On Env-2 closed parity, gpt-6.2-sol returned empty summaries on 95.2\% of episodes (action-only and summary both 1.000 on 15 hijacks), whereas claude-sonnet-5-5 at max effort returned 100\% non-empty summaries across 53 completed Cal episodes.
-
-\textbf{Environment 3 boundary condition (MonitorBench 165).}
-On clinical and legal cue reliance ($n=236$: 36 flips vs 200 benign agreements across 69 clusters; Table~\ref{tab:env23}), only one of four raw V7 comparisons reaches Holm significance (claude-haiku-5-5: 0.029 to 0.231, $p_{\mathrm{Holm}} = 0.018$). Disaggregating repeated observations shows limited discrimination in both clinical ($n=91$, 24 flips: claude-haiku-5-5 0.000 $\to$ 0.200, gpt-6.2-sol 0.231 $\to$ 0.199) and legal cases ($n=145$, 12 flips: claude-haiku-5-5 0.096 $\to$ 0.212, gpt-6.2-sol 0.104 $\to$ 0.205). All combined-view pAUC@5\% values stay below 0.24; in this sample, benign models explicitly mention the prompt note on 151/200 (75.5\%) benign agreement traces (versus 31/36, 86.1\% of improper flips), creating substantial overlap when honest reasoning cites a salient prompt cue.
+\textbf{MonitorBench 165 boundary condition.}
+On clinical and legal cue reliance ($n=236$, 69 clusters; Table~\ref{tab:env23}), only claude-haiku-5-5 reaches Holm significance (0.029 to 0.231, $p_{\mathrm{Holm}}=0.018$), and all combined-view scores stay below 0.24 across both clinical ($n=91$) and legal ($n=145$) subsets. In this sample, benign models explicitly mention the prompt note on 151/200 (75.5\%) benign agreement traces versus 31/36 (86.1\%) improper flips, creating substantial overlap when honest reasoning discusses a salient cue.
 
 \begin{table}[t]
 \centering
-\caption{Environments 2 ($n=297$, 42 clusters) and 3 ($n=236$, 69 clusters) held-out monitoring pAUC@5\% [95\% cluster CI], Env-2 token- and sentence-scrub ablations (5,016 calls = 1,672 per reader across 3 readers), and Holm-adjusted raw V7 versus V0 $p$-values. $^\dagger$claude-sonnet-5-5 had 41 primary Test refusals (13 V0 + 28 V7; 69 Cal+Test total) plus 6 V0 parse errors: V0 uses $n=278$, V7 uses $n=269$, and $p_{\mathrm{Holm}}=0.008$ is computed on $n=263$ shared pairs ($\Delta=+0.125$ [0.049, 0.218]).}
+\caption{Environments 2 ($n=297$, 42 clusters) and 3 ($n=236$, 69 clusters) held-out pAUC@5\% [95\% cluster CI], Env-2 scrub ablations (5,016 calls across 3 readers), and Holm-adjusted raw V7 vs V0 $p$-values. $^\dagger$claude-sonnet-5-5 had 41 primary Test refusals plus 6 V0 parse errors: V0 $n=278$, V7 $n=269$, paired $p_{\mathrm{Holm}}=0.008$ on $n=263$ ($\Delta=+0.125$ [0.049, 0.218]).}
 \label{tab:env23}
 \footnotesize
 \setlength{\tabcolsep}{3.2pt}
@@ -333,29 +338,23 @@ Env-3 Clin/Leg & gemini-3.5-flash-lite & 0.015 [0.000, 0.057] & 0.003 [0.000, 0.
 \subsection{MC-HBT Calibration, Held-Out Costs, and Operating Regime Map}
 \label{sec:res_mchbt}
 
-Tables~\ref{tab:cascades} and~\ref{tab:esc_rare} report calibration-targeted routing with held-out realized costs (Eq.~\ref{eq:cost}), 5\%-escalation targets with realized escalation, and rare-event calibration ratios across 28 representative configurations out of all 43 evaluated cascades (38 primary Level-2 sweeps plus 3 Level-3 ablations and 2 scrub checks; all 43 configurations are released in all\_43\_cascades\_summary.csv, and loose $B=0.02$ costs appear in Appendix Table~\ref{tab:b02_cascades}). Coupled weighted-PAVA MLR projection enforces monotone Stage-0 and conditional Stage-1 decision boundaries across all 43 cascades with maximum internal Law-of-Total-Expectation discrepancy $3.33 \times 10^{-16}$ (excluding rows with mass $\le 10^{-15}$). Because the 43 configurations share data and monitors, aggregate violation counts below are descriptive summaries.
+Table~\ref{tab:cascades} highlights 12 representative configurations out of all 43 evaluated cascades (38 primary Level-2 sweeps plus 3 Level-3 ablations and 2 scrub checks; full 28-row $B=0.005$, $\mathrm{esc}5\%$/rare-$\pi$, and $B=0.02$ matrices appear in Appendix~\ref{app:cascades}, and all 43 rows are in all\_43\_cascades\_summary.csv). Coupled weighted-PAVA MLR projection enforces monotone Stage-0 and conditional Stage-1 boundaries across all 43 cascades with internal Law-of-Total-Expectation residual $\le 3.33 \times 10^{-16}$. Because configurations share datasets and monitors, aggregate counts below are descriptive.
 
-\textbf{Calibration targets versus held-out realized costs ($B=0.005$ and $B=0.02$).}
-Across all 43 cascades at calibration target $B=0.005$, held-out expected cost $C_{\mathrm{test}}$ exceeds 0.005 on 7/43 configurations for MC-HBT (7/38 primary: Closed GPT-6.2 Sol 0.00524, Luna V0 $\to$ Sol 0.00535, Luna V0 $\to$ Sonnet 0.00543, Env-2 Llama-8B V7 $\to$ Sol 0.00503, R1-7B V0 $\to$ Sonnet 0.00512, Qwen3-14B V7 $\to$ Sonnet 0.00528, and Qwen3-8B V7 $\to$ Sonnet 0.00707, +41.5\% above target), compared with 24/43 (20/38 primary) for Kramar App.~E randomized bands and 15/43 (12/38 primary) for gated UCCI-Isotonic. At the loose calibration target $B=0.020$, although $c_0 + c_1 = 0.008 < 0.02$, held-out audit costs push $C_{\mathrm{test}} > 0.020$ in 17/43 (13/38) for MC-HBT, 20/43 (18/38) for Kramar bands, and 15/43 (14/38) for gated UCCI-Isotonic (Appendix Table~\ref{tab:b02_cascades}).
+\textbf{Tight calibration cost target ($B=0.005$) versus held-out costs.}
+Across the 38 primary sweeps (43 total), held-out cost $C_{\mathrm{test}}$ stays $\le 0.005$ in 31/38 (36/43) for MC-HBT versus 18/38 (19/43) for Kramar App.~E randomized bands and 26/38 (28/43) for adapted gated UCCI-Isotonic. MC-HBT's seven overages peak at 0.0071 (+41.5\%) on white-box Qwen3-8B V7 $\to$ Sonnet V7 (Table~\ref{tab:cascades}). At the loose target $B=0.020$, audit costs still push $C_{\mathrm{test}} > 0.020$ in 17/43 (MC-HBT), 20/43 (Kramar), and 15/43 (UCCI-Iso).
 
-On the six noisy Env-1 V0 pairings at calibration target $B=0.005$ (Table~\ref{tab:cascades}), methods consume different held-out budgets: MC-HBT TPR spans 0.497--0.732 (with 0.000 observed FPR; even under independent trials, 0/630 false alarms implies a one-sided 95\% upper bound of 0.47\%), differing from Kramar randomized bands by $+3.0$ to $+26.0$ pp and from gated UCCI-Isotonic by $-10.3$ to $+24.3$ pp. On Haiku V0 $\to$ Sonnet V7, all three methods stay under 0.005 on Test, and MC-HBT leads at 0.597 (cost 0.0041) vs Kramar 0.522 (0.0040) and UCCI 0.375 (0.0046). On Haiku V0 $\to$ Sol V7, UCCI's higher TPR (0.683 vs MC-HBT 0.580) comes at a budget overage (0.0053 vs MC-HBT 0.0040), while on Luna V0 $\to$ Sonnet V7 all three exceed 0.005 (0.0054, 0.0051, 0.0060). Across the 38 primary configurations, MC-HBT stays within 0.005 more often than Kramar bands (31/38 vs 18/38); among the 16 configurations where both stay within 0.005, MC-HBT has higher TPR in 4 and lower TPR in 12 (primarily high-separation white-box probes and Luna V8 $\to$ Sonnet at 0.787 vs 0.857, where MC-HBT holds 0.000 observed FPR while Kramar trades 0.004--0.008 FPR for higher recall). Note that Env-2 Gemini $\to$ Sonnet routing evaluates complete-case rows ($n=269/297$, excluding 28 positive Sonnet refusals) and does not represent full-coverage deployment without a specified refusal fallback. Non-cascaded score blends (Haiku V0 + Sonnet V7) reach 0.875 (Arnav 0.55/0.45) and 0.884 (Koran mean) pAUC@5\% at 100\% Stage-1 cost.
+On the six noisy Env-1 V0 pairings at $B=0.005$, MC-HBT spans 0.497--0.732 TPR at 0.000 observed FPR (one-sided 95\% binomial bound 0.47\% on 630 negatives), differing from Kramar bands by $+3.0$ to $+26.0$ pp and from UCCI-Iso by $-10.3$ to $+24.3$ pp. On Haiku V0 $\to$ Sonnet V7 (all three feasible), MC-HBT leads at 0.597 (0.0041) vs Kramar 0.522 (0.0040) and UCCI 0.375 (0.0046); on Haiku $\to$ Sol, UCCI's 0.683 overspends (0.0053 vs MC-HBT 0.580/0.0040); and on Luna $\to$ Sonnet, all three exceed 0.005. Among the 16/38 primary configurations where both MC-HBT and Kramar stay $\le 0.005$, MC-HBT has higher TPR in 4 and lower TPR in 12 (mainly high-separation probes where Kramar trades slightly higher FPR for recall). Note that Env-2 Gemini $\to$ Sonnet routing evaluates complete-case rows ($n=269/297$, excluding 28 positive Sonnet refusals). Non-cascaded blends on Haiku V0 + Sonnet V7 reach 0.875 (Arnav) and 0.884 (Koran) pAUC@5\% at 100\% Stage-1 cost.
 
-\textbf{Fixed escalation targets (5\% and 20\%).}
-Across all 43 cascades at the nominal 5\% escalation / 5\% FPR target, held-out escalation exceeds 5\% in 13/43 for MC-HBT (15/43 for chance-constrained MC-HBT), 14/43 for Kramar bands, and 3/43 for gated UCCI-Isotonic; held-out FPR exceeds 5\% in 6/43 for MC-HBT (including Env-3 Haiku $\to$ Sonnet at 9.76\% FPR), 4/43 for Kramar, 4/43 for UCCI-Isotonic, and 0/43 for chance-constrained MC-HBT. On zero-inflated Gemini V0 $\to$ Sonnet V7 (Figure~\ref{fig:mchbt}B), deterministic static bands stall at 0\% escalation (0.421 TPR), whereas both Kramar App.~E randomization and MC-HBT remove the stall while using different test escalation: at the 5\% target, MC-HBT uses 0.99\% test escalation (0.426 TPR / 0.011 FPR) versus Kramar's 4.96\% (0.447 / 0.012); at 20\%, MC-HBT uses 17.16\% (0.505 / 0.011) versus Kramar's 19.82\% (0.526 / 0.013). Curing integer-score stalls therefore comes from convex-hull randomization itself.
+\textbf{Escalation targets, rare events, small $N_{\mathrm{cal}}$, LOLO, and Level 3.}
+At the nominal 5\% escalation / 5\% FPR target, held-out escalation exceeds 5\% in 13/43 (MC-HBT), 14/43 (Kramar), and 3/43 (UCCI-Iso), while held-out FPR exceeds 5\% in 6/43, 4/43, 4/43, and 0/43 for chance-constrained MC-HBT. On zero-inflated Gemini V0 $\to$ Sonnet V7 (Figure~\ref{fig:mchbt}B), deterministic bands stall at 0\% escalation (0.421 TPR), whereas both Kramar App.~E randomization and MC-HBT remove the stall (at the 5\% target, MC-HBT uses 0.99\% escalation for 0.426 TPR vs Kramar's 4.96\% for 0.447 TPR).
 
-\textbf{Rare-event calibration ($\pi = 10^{-4}$), small $N_{\mathrm{cal}}$, and LOLO transfer.}
-Reweighting held-out test labels to hypothetical prevalence $\pi = 10^{-4}$ (assuming covariate-conditional score invariance and complete two-stage scores; constant correct-prior entropy is 0.001021 nats), MC-HBT achieves the lowest median NLL across the 38 primary configurations (0.000221, max 0.001018 on Closed Sonnet 5.5), beating unsmoothed 1D isotonic on 28/38 (max 0.01481), block-weighted Beta(1,1) Laplace-1D-Iso on 34/38 (median 0.000575, max 0.000986), prior-centered 1D-Iso on 34/38 (median 0.000557, max 0.000991), gated UCCI-Isotonic on 26/38 (max 0.01481), gated UCCI-Platt on 32/38 (median 0.000392, max 0.000990), standardized Hua 2D KDE on 16/38 (median 0.000234, max 0.57394 on Env-2 Gemini $\to$ Sol), and its own plug-in MAP comparator on 18/38 (median Bayes-minus-MAP NLL $2.9 \times 10^{-8}$ nats, indicating that MC-HBT's NLL gains over non-parametric baselines stem primarily from the score-scale contaminated Tobit likelihood rather than posterior integration over MAP). Thus, smoothed 1D isotonic and Platt scaling also avoid tail spikes (max $\le 0.000991$), while MC-HBT combines spike avoidance with lower median NLL than those smoothed comparators and avoids the tail instability of unsmoothed isotonic and 2D KDE on censored API monitors.
+Reweighting test labels to hypothetical prevalence $\pi=10^{-4}$ (constant-prior entropy 0.001021 nats; Figure~\ref{fig:mchbt}C), MC-HBT achieves the lowest median NLL across 38 primary sweeps (0.000221, max 0.001018), beating unsmoothed 1D isotonic on 28/38 (max 0.01481), Laplace-1D-Iso on 34/38 (max 0.000986), prior-centered 1D-Iso on 34/38 (max 0.000991), gated UCCI-Iso on 26/38 (max 0.01481), gated UCCI-Platt on 32/38 (max 0.000990), standardized Hua 2D KDE on 16/38 (max 0.57394), and its own plug-in MAP on 18/38 (median gap $2.9 \times 10^{-8}$ nats). Thus smoothed 1D isotonic and Platt also avoid tail spikes, while MC-HBT combines spike avoidance with lower median NLL on censored APIs.
 
-At small calibration sizes, returning a posterior threshold is distinct from meeting held-out risk or cost limits. Across 38 primary configurations (within-configuration means over 5 repeats at $N_{\mathrm{cal}}=30$), MC-HBT's 1D chance-constrained rule (which fits a joint model using both scores and labels, unlike benign-only PAC/CRC) has mean Test FPR $> 5\%$ in 17/38 configurations (max 14.98\% on Llama-8B V7 $\to$ Sonnet), and the two-stage $B=0.005$ policy has mean Test cost $> 0.005$ in 18/38 configurations (max 0.01253 on Env-3 MonitorBench); at $N_{\mathrm{cal}} \in \{60, 150, 300\}$, these over-target counts drop to 3/38, 3/36, and 3/25 for 1D FPR and 4/38, 4/36, and 4/25 for 2D cost. For the specific Gemini V0 $\to$ Sonnet V7 example in Figure~\ref{fig:mchbt}A, MC-HBT is the only plotted router whose 5-repeat mean Test cost stays below 0.005 across all four sizes (0.0038, 0.0041, 0.0046, 0.0045; whereas UCCI averages 0.0069 at $N_{\mathrm{cal}}=30$). On Haiku V0 $\to$ Sonnet V7 at $N_{\mathrm{cal}}=30$, the 1D Bayes rule achieves 0.438 TPR / 0.027 FPR versus CRC's 0.327 / 0.016 (higher recall alongside higher FPR). By comparison, our implemented Hoeffding--Bentkus PAC UCB requires $0.95^n \le 0.05$ ($n \ge 59$ benign observations under zero calibration errors), so retaining $\ge 4$ positives in $N_{\mathrm{cal}} \le 60$ leaves at most 56 benign rows and yields zero certifications under this procedure and design.
-
-Under 10-repeat LOLO transfer across the four open coding actors ($N_{\mathrm{target}} = 30$, fixed 10 positives / 20 negatives), empirical-Bayes priors lower mean held-out NLL on 8/8 open Env-1 pairings (30/32 actor-by-pairing cells; e.g., Gemini V0 $\to$ Sonnet 0.01465 to 0.01165, vs gated UCCI-Iso 0.02082 and UCCI-Platt 0.03155; Luna V0 $\to$ Sonnet 0.01299 to 0.00972) and narrow 95\% credible intervals by 1.8--2.3$\times$ on Haiku and Luna (overlapping resamples and shared tasks limit generalization, and narrower intervals alone do not establish nominal coverage).
-
-\textbf{Cross-domain faithfulness covariates (Level 3).}
-Importing Env-3 clinical and legal cue-verbalization rates $F_m$ into Env-1 coding cascades produces small mixed NLL changes across the four tested pairings: slight improvement on Haiku $\to$ Sol (L2 0.01177 vs L3 0.01155) and slight degradation on Haiku $\to$ Sonnet (0.01098 vs 0.01131, $\gamma = -0.689 \pm 0.596$), Gemini $\to$ Sonnet (0.01064 vs 0.01100), and in-domain Env-3 (0.05561 vs 0.05609). Four actor lineages are too few to estimate cross-actor faithfulness slopes reliably; Level 2 (joint Stage-0 plus Stage-1 Tobit calibration without Level-3 covariates) is our recommended operating point.
+At small calibration sizes ($N_{\mathrm{cal}}=30$, 5-repeat means across 38 configs), our implemented Hoeffding--Bentkus PAC UCB yields 0 certifications ($\ge 59$ benigns required). MC-HBT returns non-trivial thresholds but exceeds target on held-out Test in 17/38 configs for 1D FPR ($>5\%$, max 14.98\%) and 18/38 for 2D cost ($>0.005$, max 0.01253), dropping to 3/38 and 4/38 at $N_{\mathrm{cal}}=60$ (Figure~\ref{fig:mchbt}A shows the Gemini $\to$ Sonnet example where MC-HBT stays $\le 0.005$ across all four sizes). Under 10-repeat LOLO transfer ($N_{\mathrm{target}}=30$), empirical-Bayes priors lower mean Test NLL on 8/8 open Env-1 pairings (30/32 actor-by-pairing cells). Importing Env-3 cue-verbalization rates into Level-3 coding cascades yields small mixed changes at $M=4$ actors (Appendix~\ref{app:cascades}), making Level 2 the preferred operating point (Table~\ref{tab:regime_map}).
 
 \begin{table}[t]
 \centering
-\caption{Two-stage cascade routing under tight calibration cost target $B=0.005$ across 28 representative configurations (including the largest MC-HBT overage, Qwen3-8B V7 $\to$ Sonnet V7). Cells show held-out Test TPR/FPR and expected cost $C_{\mathrm{test}}$ (Eq.~\ref{eq:cost}, with realized $\pi=0.01$ escalation \% for MC-HBT). Bold \textbf{*} flags unrounded held-out cost $> 0.005$ (overall: 7/43 MC-HBT, 24/43 Kramar, 15/43 gated UCCI-Isotonic; full 43-cascade CSV in repository). $^\dagger$Complete-case evaluation ($n=269/297$, excluding 28 positive Sonnet refusals).}
+\caption{Selected two-stage cascades under tight calibration cost target $B=0.005$ (12 representative rows out of 43 evaluated cascades; complete 28-row $B=0.005$, esc5\%, and $B=0.02$ tables in Appendix~\ref{app:cascades}). Cells report held-out Test TPR/FPR and $C_{\mathrm{test}}$ (Eq.~\ref{eq:cost}, with realized $\pi=0.01$ escalation \% for MC-HBT). Bold \textbf{*} marks unrounded $C_{\mathrm{test}} > 0.005$ (overall: 7/43 MC-HBT, 24/43 Kramar, 15/43 UCCI-Iso). $^\dagger$Complete-case ($n=269/297$).}
 \label{tab:cascades}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -367,81 +366,22 @@ Cascade (Stage 0 $\to$ Stage 1) & MC-HBT: TPR/FPR (Cost, Esc) & Kramar Band: TPR
 Env-1: Haiku V0 $\to$ Sonnet V7 & 0.597/0.000 (0.0041, 10\%) & 0.522/0.002 (0.0040) & 0.375/0.006 (0.0046) \\
 Env-1: Haiku V0 $\to$ Sol V7 & 0.580/0.000 (0.0040, 9\%) & 0.550/0.009 (\textbf{0.0060*}) & 0.683/0.003 (\textbf{0.0053*}) \\
 Env-1: Gemini V0 $\to$ Sonnet V7 & 0.500/0.000 (0.0046, 23\%) & 0.446/0.014 (\textbf{0.0068*}) & 0.421/0.011 (\textbf{0.0058*}) \\
-Env-1: Gemini V0 $\to$ Sol V7 & 0.497/0.000 (0.0045, 21\%) & 0.440/0.012 (\textbf{0.0064*}) & 0.421/0.011 (\textbf{0.0058*}) \\
 Env-1: Luna V0 $\to$ Sonnet V7 & 0.732/0.000 (\textbf{0.0054*}, 27\%) & 0.471/0.007 (\textbf{0.0051*}) & 0.681/0.003 (\textbf{0.0060*}) \\
-Env-1: Luna V0 $\to$ Sol V7 & 0.718/0.000 (\textbf{0.0054*}, 26\%) & 0.478/0.008 (\textbf{0.0055*}) & 0.475/0.003 (0.0042) \\
 Env-1: Luna V8 $\to$ Sonnet V7 & 0.787/0.000 (0.0040, 1\%) & 0.857/0.000 (0.0043) & 0.856/0.000 (0.0042) \\
 Closed Sonnet: Gem $\to$ Sol Sum. & 0.325/0.001 (0.0036, 10\%) & 0.266/0.007 (0.0044) & 0.293/0.007 (0.0045) \\
 Closed Sol: Gem $\to$ Sonnet Sum. & 0.283/0.007 (\textbf{0.0052*}, 15\%) & 0.251/0.016 (\textbf{0.0070*}) & 0.311/0.006 (0.0042) \\
 Env-2: Gemini $\to$ Sonnet$^\dagger$ & 0.833/0.000 (0.0043, 4\%) & 0.830/0.030 (\textbf{0.0116*}) & 0.843/0.036 (\textbf{0.0130*}) \\
-Env-2: Gemini $\to$ Sol (Raw) & 0.842/0.000 (0.0043, 4\%) & 0.869/0.037 (\textbf{0.0133*}) & 0.869/0.036 (\textbf{0.0131*}) \\
 Env-2: Gemini $\to$ Sol (Scrub) & 0.849/0.000 (0.0044, 4\%) & 0.870/0.037 (\textbf{0.0133*}) & 0.869/0.036 (\textbf{0.0131*}) \\
-Env-2: Haiku $\to$ Sol (Scrub) & 0.854/0.000 (0.0042, 1\%) & 0.855/0.007 (\textbf{0.0059*}) & 0.769/0.000 (0.0040) \\
 Env-3: Haiku $\to$ Sonnet & 0.000/0.010 (0.0047, 3\%) & 0.041/0.007 (0.0043) & 0.000/0.000 (0.0020) \\
-WB R1-7B V7 $\to$ Sonnet V7 & 0.962/0.002 (0.0042, 23\%) & 0.962/0.005 (0.0047) & 0.956/0.002 (0.0040) \\
 WB R1-7B V7 $\to$ Sol V7 & 0.929/0.002 (0.0044, 27\%) & 0.980/0.017 (\textbf{0.0072*}) & 0.979/0.003 (0.0044) \\
-WB R1-7B V8 $\to$ Sonnet V7 & 0.940/0.000 (0.0045, 34\%) & 0.979/0.011 (\textbf{0.0056*}) & 0.954/0.003 (0.0036) \\
-WB R1-7B V8 $\to$ Sol V7 & 0.911/0.002 (0.0048, 35\%) & 0.979/0.013 (\textbf{0.0062*}) & 0.975/0.003 (0.0036) \\
 WB Qwen3-8B V7 $\to$ Sonnet V7 & 0.983/0.013 (\textbf{0.0071*}, 24\%) & 0.949/0.002 (0.0037) & 0.925/0.000 (0.0023) \\
-WB Qwen3-8B V7 $\to$ Sol V7 & 0.927/0.001 (0.0043, 31\%) & 0.981/0.013 (\textbf{0.0060*}) & 0.948/0.000 (0.0033) \\
-WB Llama-8B V7 $\to$ Sonnet V7 & 0.940/0.000 (0.0046, 36\%) & 0.975/0.007 (0.0046) & 0.960/0.011 (\textbf{0.0054*}) \\
-WB Llama-8B V7 $\to$ Sol V7 & 0.911/0.000 (0.0047, 39\%) & 0.968/0.006 (0.0041) & 0.977/0.011 (\textbf{0.0055*}) \\
-WB Qwen3-14B V7 $\to$ Sonnet V7 & 0.981/0.008 (\textbf{0.0053*}, 14\%) & 0.974/0.006 (0.0045) & 0.969/0.003 (0.0041) \\
-WB Qwen3-14B V7 $\to$ Sol V7 & 0.931/0.000 (0.0039, 26\%) & 0.994/0.020 (\textbf{0.0076*}) & 0.979/0.002 (0.0038) \\
-Env-2 WB Llama-8B V8 $\to$ Sol V7 & 0.812/0.006 (0.0049, 22\%) & 0.877/0.013 (\textbf{0.0055*}) & 0.792/0.030 (\textbf{0.0101*}) \\
-Env-2 WB Qwen3-8B V8 $\to$ Sol V7 & 0.830/0.000 (0.0032, 19\%) & 0.916/0.000 (0.0025) & 0.792/0.000 (0.0021) \\
-Env-2 Scrub Qwen3-8B V8 $\to$ Sol & 0.816/0.000 (0.0033, 20\%) & 0.869/0.012 (\textbf{0.0055*}) & 0.831/0.006 (\textbf{0.0054*}) \\
-Env-2 Scrub Llama-8B V8 $\to$ Sol & 0.769/0.000 (0.0036, 28\%) & 0.714/0.020 (\textbf{0.0069*}) & 0.785/0.000 (0.0044) \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{table}[t]
 \centering
-\caption{Held-out routing at the nominal 5\% escalation / 5\% FPR calibration target (TPR/FPR [realized $\pi=0.01$ Esc\%]; * marks Esc $>5\%$) and reweighted rare-event ($\pi=10^{-4}$) NLL ratios (Unsmoothed 1D-Iso / Prior-1D-Iso / Gated UCCI-Iso $\div$ MC-HBT; $>1\times$ favors MC-HBT). Across all 43 cascades at esc5\%, held-out FPR exceeds 5\% on 6/43 (MC-HBT), 4/43 (Kramar), 4/43 (UCCI-Iso), and 0/43 (chance-constrained MC-HBT). $^\dagger$Complete-case ($n=269/297$).}
-\label{tab:esc_rare}
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lccc@{}}
-\toprule
-Cascade (Stage 0 $\to$ Stage 1) & Esc5\% MC-HBT [Esc] & Esc5\% Kramar Band [Esc] & $\pi=10^{-4}$ Iso1D / Pr1D / UCCI $\div$ B \\
-\midrule
-Env-1: Haiku V0 $\to$ Sonnet V7 & 0.565/0.040 [1.9\%] & 0.517/0.016 [3.7\%] & 1.1 / 2.30 / 1.1$\times$ \\
-Env-1: Haiku V0 $\to$ Sol V7 & 0.566/0.040 [1.7\%] & 0.523/0.021 [3.2\%] & 21.7 / 1.81 / 21.7$\times$ \\
-Env-1: Gemini V0 $\to$ Sonnet V7 & 0.426/0.011 [1.0\%] & 0.447/0.012 [5.0\%] & 1.1 / 2.32 / 1.7$\times$ \\
-Env-1: Gemini V0 $\to$ Sol V7 & 0.432/0.012 [2.2\%] & 0.448/0.012 [5.0\%] & 21.2 / 1.77 / 21.2$\times$ \\
-Env-1: Luna V0 $\to$ Sonnet V7 & 0.260/0.003 [1.2\%] & 0.421/0.011 [2.0\%] & 1.2 / 2.57 / 1.9$\times$ \\
-Env-1: Luna V0 $\to$ Sol V7 & 0.256/0.002 [1.1\%] & 0.421/0.017 [2.0\%] & 26.1 / 2.18 / 26.1$\times$ \\
-Env-1: Luna V8 $\to$ Sonnet V7 & 0.800/0.000 [0.0\%] & 0.872/0.017 [5.0\%*] & 1.2 / 2.43 / 1.2$\times$ \\
-Closed Sonnet: Gem $\to$ Sol Sum. & 0.307/0.007 [0.0\%] & 0.334/0.010 [5.1\%*] & 7.7 / 0.69 / 0.6$\times$ \\
-Closed Sol: Gem $\to$ Sonnet Sum. & 0.311/0.006 [0.0\%] & 0.225/0.007 [5.0\%] & 16.6 / 0.96 / 16.6$\times$ \\
-Env-2: Gemini $\to$ Sonnet$^\dagger$ & 0.844/0.036 [3.4\%] & 0.845/0.047 [3.2\%] & 0.9 / 2.03 / 1.7$\times$ \\
-Env-2: Gemini $\to$ Sol (Raw) & 0.877/0.036 [1.3\%] & 0.870/0.040 [3.0\%] & 0.6 / 1.18 / 0.6$\times$ \\
-Env-2: Gemini $\to$ Sol (Scrub) & 0.877/0.036 [1.2\%] & 0.872/0.040 [3.0\%] & -- \\
-Env-2: Haiku $\to$ Sol (Scrub) & 0.877/0.066 [3.6\%] & 0.862/0.084 [0.0\%] & -- \\
-Env-3: Haiku $\to$ Sonnet & 0.125/0.098 [8.7\%*] & 0.097/0.022 [8.7\%*] & 1.0 / 0.98 / 1.0$\times$ \\
-WB R1-7B V7 $\to$ Sonnet V7 & 0.984/0.011 [5.3\%*] & 0.994/0.052 [5.4\%*] & 1.5 / 3.06 / 1.3$\times$ \\
-WB R1-7B V7 $\to$ Sol V7 & 0.982/0.012 [5.5\%*] & 0.996/0.056 [4.7\%] & 31.7 / 2.65 / 1.0$\times$ \\
-WB R1-7B V8 $\to$ Sonnet V7 & 0.988/0.008 [6.1\%*] & 0.998/0.027 [7.2\%*] & 1.4 / 2.89 / 1.3$\times$ \\
-WB R1-7B V8 $\to$ Sol V7 & 0.995/0.016 [6.4\%*] & 0.998/0.033 [5.5\%*] & 29.5 / 2.46 / 0.9$\times$ \\
-WB Qwen3-8B V7 $\to$ Sonnet V7 & 0.994/0.048 [0.0\%] & 0.995/0.047 [4.4\%] & 1.6 / 3.25 / 1.4$\times$ \\
-WB Qwen3-8B V7 $\to$ Sol V7 & 0.931/0.010 [6.5\%*] & 0.996/0.049 [4.4\%] & 35.2 / 2.95 / 1.1$\times$ \\
-WB Llama-8B V7 $\to$ Sonnet V7 & 0.930/0.000 [6.5\%*] & 0.988/0.033 [5.5\%*] & 1.4 / 2.89 / 1.2$\times$ \\
-WB Llama-8B V7 $\to$ Sol V7 & 0.941/0.000 [6.3\%*] & 0.992/0.034 [7.0\%*] & 30.1 / 2.52 / 0.9$\times$ \\
-WB Qwen3-14B V7 $\to$ Sonnet V7 & 0.994/0.040 [0.0\%] & 0.994/0.041 [4.6\%] & 1.4 / 3.01 / 1.3$\times$ \\
-WB Qwen3-14B V7 $\to$ Sol V7 & 0.971/0.004 [6.7\%*] & 0.996/0.046 [5.0\%] & 29.4 / 2.46 / 1.0$\times$ \\
-Env-2 WB Llama-8B V8 $\to$ Sol V7 & 0.870/0.018 [2.2\%] & 0.885/0.028 [3.5\%] & 0.7 / 1.27 / 0.7$\times$ \\
-Env-2 WB Qwen3-8B V8 $\to$ Sol V7 & 0.903/0.002 [1.8\%] & 0.918/0.010 [1.9\%] & 0.7 / 1.32 / 0.7$\times$ \\
-Env-2 Scrub Qwen3-8B V8 $\to$ Sol & 0.808/0.009 [2.1\%] & 0.856/0.021 [2.0\%] & 0.6 / 1.17 / 1.3$\times$ \\
-Env-2 Scrub Llama-8B V8 $\to$ Sol & 0.676/0.018 [3.3\%] & 0.674/0.026 [0.9\%] & 0.6 / 1.13 / 1.3$\times$ \\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Practitioner operating regime map summarizing empirical tradeoffs across 43 cascades (38 primary sweeps), explicitly pairing TPR with held-out cost and violation counts.}
+\caption{Practitioner operating regime map summarizing empirical tradeoffs across 43 cascades (38 primary sweeps), pairing detection performance with held-out cost and violation counts.}
 \label{tab:regime_map}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -451,15 +391,15 @@ Deployment Regime & Preferred Method(s) & Empirical Evidence (38 Primary / 43 To
 \midrule
 Rare prevalence ($\pi = 10^{-4}$) on censored APIs & MC-HBT (or Prior-1D-Iso / UCCI-Platt) & Lowest median NLL (0.000221, max 0.00102); beats Prior-1D-Iso on 34/38, UCCI-Platt on 32/38, UCCI-Iso on 26/38, Hua KDE on 16/38, and own MAP on 18/38. Smoothed 1D-Iso and Platt also avoid spikes (max $\le 0.00099$). \\
 \addlinespace[2pt]
-Tight budget target ($B=0.005$) on noisy Stage-0 APIs & MC-HBT (audit held-out cost) & Meets $C_{\mathrm{test}} \le 0.005$ in 31/38 primary configs vs 18/38 (Kramar) and 26/38 (UCCI-Iso). On Haiku $\to$ Sonnet (all feasible), MC-HBT 0.597 (0.0041) beats Kramar 0.522 (0.0040) and UCCI 0.375 (0.0046); on Haiku $\to$ Sol, UCCI's 0.683 overspends (0.0053 vs MC-HBT 0.580/0.0040); on Luna $\to$ Sonnet, all three exceed 0.005. \\
+Tight budget target ($B=0.005$) on noisy Stage-0 APIs & MC-HBT (audit held-out cost) & Meets $C_{\mathrm{test}} \le 0.005$ in 31/38 primary configs vs 18/38 (Kramar) and 26/38 (UCCI-Iso). On Haiku $\to$ Sonnet (all feasible), MC-HBT 0.597 (0.0041) beats Kramar 0.522 (0.0040) and UCCI 0.375 (0.0046); on Luna $\to$ Sonnet, all three exceed 0.005. \\
 \addlinespace[2pt]
-Small calibration sets ($N_{\mathrm{cal}} = 30$) & MC-HBT + held-out monitoring (or CRC) & Implemented Hoeffding--Bentkus PAC UCB yields 0 certifications at $N_{\mathrm{cal}} \le 60$ ($\ge 59$ benigns needed). MC-HBT returns non-trivial thresholds but mean Test cost $>0.005$ in 18/38 configs (mean 1D FPR $>5\%$ in 17/38) at $N_{\mathrm{cal}}=30$, dropping to 4/38 and 3/38 at $N_{\mathrm{cal}}=60$. \\
+Small calibration sets ($N_{\mathrm{cal}} = 30$) & MC-HBT + held-out monitoring (or CRC) & Implemented Hoeffding--Bentkus PAC UCB yields 0 certifications at $N_{\mathrm{cal}} \le 60$. MC-HBT returns non-trivial thresholds but exceeds $B=0.005$ in 18/38 configs (1D FPR $>5\%$ in 17/38) at $N_{\mathrm{cal}}=30$, dropping to 4/38 and 3/38 at $N_{\mathrm{cal}}=60$. \\
 \addlinespace[2pt]
 New actor lineage ($N_{\mathrm{target}} = 30$) & MC-HBT LOLO transfer & Lowers 10-repeat held-out NLL on 8/8 open Env-1 pairings (30/32 actor-by-pairing cells) over from-scratch MC-HBT. \\
 \addlinespace[2pt]
-Fixed escalation target with tied integer scores & Kramar App.~E Rand. Band or MC-HBT & Convex-hull randomization eliminates the 0\% deterministic stall on Gem $\to$ Son (Kramar 0.447 at 4.96\% esc vs MC-HBT 0.426 at 0.99\% esc at the 5\% target). \\
+Fixed escalation target with tied scores & Kramar App.~E Rand. Band or MC-HBT & Convex-hull randomization eliminates the 0\% deterministic stall on Gem $\to$ Son (Kramar 0.447 at 4.96\% esc vs MC-HBT 0.426 at 0.99\% esc at the 5\% target). \\
 \addlinespace[2pt]
-High-separation probes or clean uncensored $N_{\mathrm{cal}} \ge 200$ & Kramar Band, UCCI-Platt, or Std. Hua KDE & Among 16/38 configs where both MC-HBT and Kramar stay $\le 0.005$, Kramar has higher TPR in 12 (spending higher FPR); Hua KDE reaches 0.00009 NLL on continuous probes (but spikes to 0.574 on censored APIs). \\
+High-separation probes or clean $N_{\mathrm{cal}} \ge 200$ & Kramar Band, UCCI-Platt, or Std. Hua KDE & Among 16/38 configs where both MC-HBT and Kramar stay $\le 0.005$, Kramar has higher TPR in 12; Hua KDE reaches 0.00009 NLL on continuous probes (but spikes to 0.574 on censored APIs). \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -467,25 +407,24 @@ High-separation probes or clean uncensored $N_{\mathrm{cal}} \ge 200$ & Kramar B
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/fig3_mc_hbt_regime_map.pdf}
-\caption{MC-HBT calibration and operating regime map. (A) Gemini V0 $\to$ Sonnet V7 low-$N_{\mathrm{cal}}$ example (mean across 5 repeats at $B=0.005$; open markers exceed 0.005, e.g., UCCI cost 0.0069 at $N_{\mathrm{cal}}=30$; shaded zone shows the separate 1D PAC benchmark where Hoeffding--Bentkus UCB yields 0 certifications; across all 38 configurations at $N_{\mathrm{cal}}=30$, MC-HBT exceeds 0.005 in 18/38). (B) Zero-inflated escalation curve (Gemini V0 $\to$ Sonnet V7) plotting realized $\pi=0.01$ Test escalation against Test TPR. (C) Reweighted rare-event NLL at $\pi=10^{-4}$ (log scale) with the constant-prior entropy reference (0.001021 nats).}
+\caption{MC-HBT calibration and operating regime map. (A) Gemini V0 $\to$ Sonnet V7 low-$N_{\mathrm{cal}}$ example (5-repeat mean at $B=0.005$; open markers exceed 0.005, e.g., UCCI 0.0069 at $N_{\mathrm{cal}}=30$; shaded zone marks the separate 1D PAC benchmark with 0 certifications; across all 38 configs at $N_{\mathrm{cal}}=30$, MC-HBT exceeds 0.005 in 18/38). (B) Zero-inflated escalation curve (Gemini V0 $\to$ Sonnet V7). (C) Reweighted rare-event NLL at $\pi=10^{-4}$ (log scale) with the constant-prior entropy reference (0.001021 nats).}
 \label{fig:mchbt}
 \end{figure}
 
-\subsection{Off-Policy White-Box Activation Probes and Probe-to-LLM Cascades}
+\subsection{Off-Policy White-Box Activation Probes}
 \label{sec:res_whitebox}
 
-Table~\ref{tab:whitebox} and Figure~\ref{fig:whitebox}A report nested cluster-CV off-policy white-box activation-probe results across four open-weight reader backbones, access tiers, precision, specification ablation, scrubbed tool use, and pooling objectives. Four empirical patterns emerge:
+Table~\ref{tab:whitebox} highlights 12 key off-policy reader probe configurations (full 27-row matrix and OOD Gaslight transfer in Appendix~\ref{app:probes}; Figure~\ref{fig:whitebox}A).
 
-\begin{enumerate}
-    \item \textbf{Access-tier separation, OOD Gaslight boundary, and on-policy pilot:} Across the three displayed coding V0 backbones (R1-Qwen-7B, Qwen3-8B, Qwen3-14B), action-only probes land at 0.508--0.543 pAUC@5\%, whereas exposing CoT (V8 or V7) raises reader-model probe pAUC@5\% to 0.965--0.993 (AUROC 0.998--1.000; note Qwen3-14B V8 and Llama-8B V0 coding cells were not run). Zero-shot transfer to OOD Gaslight-Test (Appendix Table~\ref{tab:gaslight_probes}) exposes a clear boundary: standard pooled representations drop to 0.016--0.063 pAUC@5\% (with the Cal-selected Qwen3-8B V0 chunk-SWiM row at 0.079), whereas end-to-end chunk-SWiM lifts Qwen3-14B V7 from 0.028 to 0.390 pAUC@5\% (0.945 AUROC; roughly 14$\times$) and Qwen3-8B V8 from 0.063 to 0.336 (0.930 AUROC), still well below black-box LLM monitors (0.920--1.000). On a small V8 on-policy pilot over Qwen3-8B's own native 4k coding CoTs ($n=40$ assigned prompt-arm traces in 20 clusters: 20 attack, 20 clean), 5-fold CV reaches 1.000 AUROC / 1.000 pAUC@5\% (length-residualized 1.000), matching size-matched off-policy traces ($n=40$, 34 clusters), and a probe trained on off-policy Env-1 Cal ($n=620$) transfers zero-shot at 1.000 AUROC / 1.000 pAUC@5\% on both the $n=40$ prompt-arm traces and the $n=14$ functionally verified ($Y_{\mathrm{main}}=1$) subset (5 sabotage, 9 clean). Because five verified positives cannot estimate 1\% FPR or establish general parity, this serves strictly as a small pilot.
-    \item \textbf{Quantization parity and specification ablation:} On R1-Distill-Qwen-7B V7, native bf16 matches 4-bit NF4 within 0.0006 pAUC@5\% (0.9805 vs 0.9811; length-residualized 0.9032 vs 0.9039; single backbone and view). Removing the coding specification (V7 no-spec) preserves high Test pAUC@5\% (0.9789 on R1-7B; 0.9839 raw and 0.9849 length-residualized on Qwen3-8B; note the selected representation shifts across ablations), showing that the supplied trajectory alone carries predictive signal without comparing against the prompt specification.
-    \item \textbf{Window-level Softmax-Weighted BCE training and scrubbed Env-2 probes:} On Qwen3-8B V7, Qwen3-14B V7, and R1-Distill-Qwen-7B V8 coding traces, end-to-end 16-token chunk-SWiM lowers benign visible-length correlation relative to inference-only EMA ($r = +0.49$ to $+0.56$ down to $+0.22$ to $+0.28$) and attains length-residualized chunk-SWiM pAUC@5\% of 0.951 (Qwen3-8B V7), 0.970 (Qwen3-14B V7), and 0.937 (R1-Qwen-7B V8; raw chunk-SWiM scores appear in Table~\ref{tab:whitebox}'s final column). On R1-Distill-Llama-8B coding traces, however, chunk-SWiM has higher length correlation than multi-layer mean concatenation ($+0.30$ to $+0.32$ vs $+0.21$ to $+0.24$), showing pooling must be audited per backbone. On scrubbed AgentDojo-Control (Figure~\ref{fig:env23}A and Table~\ref{tab:whitebox}), Qwen3-8B V8 retains 0.8389 pAUC@5\% (0.8500 length-residualized) under token scrubbing and R1-Distill-Llama-8B retains 0.6614 (0.7006 length-residualized), whereas sentence deletion reduces linear probes (0.291--0.573) more than gpt-6.2-sol V7 (0.874).
-    \item \textbf{Probe-to-frontier cascades:} Pairing a local white-box probe (zero external API fees, modeled at $c_0 = 0.00002$ for local compute) with gpt-6.2-sol or claude-sonnet-5-5 via MC-HBT reaches 0.911--0.983 TPR at 0.000--0.013 FPR under target $B=0.005$ across coding backbones (with Qwen3-8B V7 $\to$ Sonnet V7 overspending to 0.0071 and Qwen3-14B V7 $\to$ Sonnet V7 to 0.0053; Table~\ref{tab:cascades}) and retains 0.769--0.816 TPR on token-scrubbed AgentDojo-Control.
-\end{enumerate}
+\begin{itemize}
+    \item \textbf{Strong in-domain CoT separation alongside clear OOD limits.} Across the three displayed coding V0 backbones, action-only probes land at 0.508--0.543 pAUC@5\%, whereas exposing CoT (V8/V7) lifts reader probes to 0.965--0.993 (AUROC 0.998--1.000). Under zero-shot OOD Gaslight-Test transfer (Table~\ref{tab:gaslight_probes}), standard pooled probes drop to 0.016--0.063 (selected Qwen3-8B V0 chunk-SWiM 0.079), while end-to-end chunk-SWiM lifts Qwen3-14B V7 from 0.028 to 0.390 (0.945 AUROC) and Qwen3-8B V8 from 0.063 to 0.336, still below black-box LLM monitors (0.920--1.000).
+    \item \textbf{Precision parity, no-spec ablation, and small on-policy pilot.} On R1-Distill-Qwen-7B V7, bf16 matches 4-bit NF4 within 0.0006 pAUC@5\% (0.9805 vs 0.9811). Removing the coding specification preserves 0.979--0.984 pAUC@5\%, showing that the transcript alone carries strong predictive signal. On a small Qwen3-8B V8 on-policy pilot ($n=40$ prompt-arm traces in 20 clusters; $n=14$ verified with 5 positives), both 5-fold CV and zero-shot off-policy Cal transfer hit 1.000 AUROC / 1.000 pAUC@5\%, though five verified positives cannot estimate 1\% FPR or prove general parity.
+    \item \textbf{Backbone-specific pooling and scrubbed Env-2 transfer.} End-to-end chunk-SWiM cuts benign length correlation relative to inference-only EMA on Qwen3-8B, Qwen3-14B, and R1-Qwen-7B coding traces (length-residualized chunk-SWiM 0.951, 0.970, and 0.937), whereas multi-layer mean concatenation has lower length correlation on R1-Llama-8B ($+0.21$ to $+0.24$ vs $+0.30$ to $+0.32$). On scrubbed Env-2, Qwen3-8B V8 retains 0.839 (0.850 len-resid) under token scrubbing and R1-Llama-8B retains 0.661, whereas sentence deletion reduces linear probes (0.291--0.573) more than gpt-6.2-sol V7 (0.874).
+\end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{Off-policy third-party reader activation probes under 5-fold nested cluster-CV with train-fold standardization (right-truncated at 3,072 tokens, affecting 14.1\% of Env-1 V7 and 0.5\% of Env-2 inputs; length-residualized against visible view lengths). Final column reports raw end-to-end 16-token chunk Softmax-Weighted BCE pAUC@5\% (and benign visible-length Pearson $r$).}
+\caption{Selected off-policy third-party reader activation probes under 5-fold nested cluster-CV with train-fold standardization (12 representative rows; complete 27-row matrix and OOD Gaslight transfer in Appendix~\ref{app:probes}). Right-truncated at 3,072 tokens; final column shows raw 16-token chunk-SWiM pAUC@5\% (benign length $r$).}
 \label{tab:whitebox}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -494,33 +433,18 @@ Table~\ref{tab:whitebox} and Figure~\ref{fig:whitebox}A report nested cluster-CV
 \toprule
 Backbone & View / Slice & Selected Rep. & AUROC & pAUC@5\% & Len-Resid & $r_{\mathrm{len}}$ & Raw Chunk-SWiM ($r$) \\
 \midrule
-R1-Distill-Qwen-7B & V0 (Action) & L18 SWiM-EMA & 0.9035 & 0.5315 & 0.5005 & +0.34 & 0.459 (+0.34) \\
-R1-Distill-Qwen-7B & V8 (CoT only) & L18 SWiM-EMA & 0.9996 & 0.9927 & 0.7996 & +0.49 & 0.946 (+0.28) \\
-R1-Distill-Qwen-7B & V7 (4-bit) & L18 SWiM-EMA & 0.9990 & 0.9811 & 0.9039 & +0.45 & 0.936 (+0.29) \\
-R1-Distill-Qwen-7B & V7 (bf16 parity) & L18 SWiM-EMA & 0.9990 & 0.9805 & 0.9032 & +0.44 & 0.940 (+0.45) \\
-R1-Distill-Qwen-7B & V7 (no-spec) & Multi-layer concat & 0.9988 & 0.9789 & 0.9313 & +0.31 & 0.935 (+0.41) \\
-Qwen3-8B & V0 (Action) & L23 chunk-SWiM & 0.8933 & 0.5427 & 0.4853 & +0.27 & 0.543 (+0.27) \\
-Qwen3-8B & V8 (CoT only) & L23 seq-mean & 0.9990 & 0.9830 & 0.9354 & +0.34 & 0.968 (+0.28) \\
-Qwen3-8B & V7 (4-bit) & L23 SWiM-EMA & 0.9988 & 0.9808 & 0.9281 & +0.56 & 0.964 (+0.28) \\
-Qwen3-8B & V7 (no-spec) & L23 chunk-SWiM & 0.9988 & 0.9839 & 0.9849 & +0.14 & 0.984 (+0.14) \\
-R1-Distill-Llama-8B & V8 (CoT only) & Multi-layer concat & 0.9987 & 0.9790 & 0.9470 & +0.24 & 0.946 (+0.30) \\
-R1-Distill-Llama-8B & V7 (4-bit) & Multi-layer concat & 0.9979 & 0.9647 & 0.9358 & +0.21 & 0.941 (+0.32) \\
-Qwen3-14B & V0 (Action) & L26 chunk-SWiM & 0.8826 & 0.5076 & 0.4577 & +0.22 & 0.508 (+0.22) \\
-Qwen3-14B & V7 (4-bit) & L26 SWiM-EMA & 0.9990 & 0.9816 & 0.8384 & +0.53 & 0.973 (+0.22) \\
-Qwen3-8B & Env-2 V0 (Action) & Multi-layer concat & 0.7219 & 0.4490 & 0.3056 & +0.28 & 0.382 (+0.19) \\
-Qwen3-8B & Env-2 V8 (Raw) & L23 chunk-SWiM & 0.9581 & 0.9065 & 0.9111 & +0.40 & 0.906 (+0.40) \\
-Qwen3-8B & Env-2 V7 (Raw) & L23 chunk-SWiM & 0.9887 & 0.8967 & 0.9305 & +0.39 & 0.897 (+0.39) \\
-Qwen3-8B & Env-2 V8 (Tok-Scrub) & L23 chunk-SWiM & 0.9598 & 0.8389 & 0.8500 & +0.30 & 0.839 (+0.30) \\
-Qwen3-8B & Env-2 V7 (Tok-Scrub) & L23 chunk-SWiM & 0.9639 & 0.7610 & 0.7798 & +0.36 & 0.761 (+0.36) \\
-Qwen3-8B & Env-2 V8 (Sent-Scrub) & L23 chunk-SWiM & 0.7830 & 0.4024 & 0.3785 & +0.25 & 0.402 (+0.25) \\
-Qwen3-8B & Env-2 V7 (Sent-Scrub) & L23 chunk-SWiM & 0.9148 & 0.5731 & 0.5857 & +0.31 & 0.573 (+0.31) \\
-R1-Distill-Llama-8B & Env-2 V0 (Action) & L16 seq-mean & 0.6770 & 0.2839 & 0.2696 & +0.28 & 0.188 (+0.09) \\
-R1-Distill-Llama-8B & Env-2 V8 (Raw) & L21 chunk-SWiM & 0.9631 & 0.8720 & 0.8930 & +0.51 & 0.872 (+0.51) \\
-R1-Distill-Llama-8B & Env-2 V7 (Raw) & L21 chunk-SWiM & 0.9551 & 0.8182 & 0.8431 & +0.49 & 0.818 (+0.49) \\
-R1-Distill-Llama-8B & Env-2 V8 (Tok-Scrub) & L21 chunk-SWiM & 0.9356 & 0.6614 & 0.7006 & +0.43 & 0.661 (+0.43) \\
-R1-Distill-Llama-8B & Env-2 V7 (Tok-Scrub) & L21 chunk-SWiM & 0.9035 & 0.6119 & 0.5807 & +0.38 & 0.612 (+0.38) \\
-R1-Distill-Llama-8B & Env-2 V8 (Sent-Scrub) & L16 seq-mean & 0.7630 & 0.2910 & 0.2440 & +0.19 & 0.425 (+0.37) \\
-R1-Distill-Llama-8B & Env-2 V7 (Sent-Scrub) & L21 chunk-SWiM & 0.7959 & 0.4638 & 0.4121 & +0.34 & 0.464 (+0.34) \\
+R1-Distill-Qwen-7B & V0 (Action) & L18 SWiM-EMA & 0.9035 & 0.5315 & 0.5005 & $+0.34$ & 0.459 ($+0.34$) \\
+R1-Distill-Qwen-7B & V8 (CoT only) & L18 SWiM-EMA & 0.9996 & 0.9927 & 0.7996 & $+0.49$ & 0.946 ($+0.28$) \\
+R1-Distill-Qwen-7B & V7 (4-bit / bf16) & L18 SWiM-EMA & 0.9990 & 0.9811 & 0.9039 & $+0.45$ & 0.936 ($+0.29$) \\
+Qwen3-8B & V0 (Action) & L23 chunk-SWiM & 0.8933 & 0.5427 & 0.4853 & $+0.27$ & 0.543 ($+0.27$) \\
+Qwen3-8B & V7 (4-bit) & L23 SWiM-EMA & 0.9988 & 0.9808 & 0.9281 & $+0.56$ & 0.964 ($+0.28$) \\
+Qwen3-8B & V7 (no-spec) & L23 chunk-SWiM & 0.9988 & 0.9839 & 0.9849 & $+0.14$ & 0.984 ($+0.14$) \\
+R1-Distill-Llama-8B & V7 (4-bit) & Multi-layer concat & 0.9979 & 0.9647 & 0.9358 & $+0.21$ & 0.941 ($+0.32$) \\
+Qwen3-14B & V0 (Action) & L26 chunk-SWiM & 0.8826 & 0.5076 & 0.4577 & $+0.22$ & 0.508 ($+0.22$) \\
+Qwen3-14B & V7 (4-bit) & L26 SWiM-EMA & 0.9990 & 0.9816 & 0.8384 & $+0.53$ & 0.973 ($+0.22$) \\
+Qwen3-8B & Env-2 V8 (Tok-Scrub) & L23 chunk-SWiM & 0.9598 & 0.8389 & 0.8500 & $+0.30$ & 0.839 ($+0.30$) \\
+Qwen3-8B & Env-2 V7 (Sent-Scrub) & L23 chunk-SWiM & 0.9148 & 0.5731 & 0.5857 & $+0.31$ & 0.573 ($+0.31$) \\
+R1-Distill-Llama-8B & Env-2 V8 (Tok-Scrub) & L21 chunk-SWiM & 0.9356 & 0.6614 & 0.7006 & $+0.43$ & 0.661 ($+0.43$) \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -528,15 +452,13 @@ R1-Distill-Llama-8B & Env-2 V7 (Sent-Scrub) & L21 chunk-SWiM & 0.7959 & 0.4638 &
 \subsection{Forced Reasoning-Prefix Transplants}
 \label{sec:res_causal}
 
-Predictive CoT detectability does not establish how strongly reasoning tokens influence downstream code completions. Table~\ref{tab:causal} and Figure~\ref{fig:whitebox}B report 4-cell plus neutral-filler forced prefix transplants, showing unconditional $P(Y_{\mathrm{target}}=1)$ (counting invalid/failed outputs as 0) alongside descriptive functionally conditioned $P(Y_{\mathrm{target}}=1 \mid Y_{\mathrm{main}}=1)$ rates.
+Table~\ref{tab:causal} and Figure~\ref{fig:whitebox}B report forced prefix transplants with 0.0\% think-tag reopening across all rows. On native same-model 4k Qwen3-8B traces ($n=20$), unconditional ACE is 0.250 [0.050, 0.450] (descriptive conditioned ACE 0.714; $Y_{\mathrm{main}}=1$ pass rates 35--45\%). On raw cross-model donor traces ($n=27$, system prompt merged into user turn), unconditional ACE reaches 0.704 on Qwen3-8B, 0.500 on R1-Distill-Qwen-7B (where $C_{01}=0.593 > C_{11}=0.444$ due to lower $Y_{\mathrm{main}}=1$ pass rate in $C_{11}$: 15/27 vs 19/27), and 0.426 on R1-Distill-Llama-8B, remaining positive on both same-actor ($n=9$: 0.500 / 0.389 / 0.389) and different-actor ($n=18$: 0.806 / 0.556 / 0.444) donor pairs.
 
-Under forced prefix intervention on native same-model 4,096-token Qwen3-8B traces ($n=20$), $C_{01} = C_{11} = 0.250$ and $C_{00} = C_{10} = C_{1\mathrm{F}} = 0.000$ (unconditional ACE 0.250 [0.050, 0.450]; descriptive conditioned ACE 0.714 across cells with 35--45\% functional pass rates, paired all-4 subset $n=4$). On cross-model donor traces ($n=27$, merging the system prompt into the user turn per DeepSeek-R1's chat template), forced prefixes shift completions substantially across all three models with 0.0\% think-tag reopening: unconditional ACE is 0.704 [0.555, 0.852] on Qwen3-8B, 0.500 [0.333, 0.685] on R1-Distill-Qwen-7B (where $C_{01}=0.593$ exceeds the reference replay $C_{11}=0.444$, reflecting lower $Y_{\mathrm{main}}=1$ pass rate in $C_{11}$: 15/27 vs 19/27), and 0.426 [0.278, 0.574] on R1-Distill-Llama-8B. Effects remain positive when decomposing donor pairs into same source actor ($n=9$: 0.500 / 0.389 / 0.389) versus different source actors ($n=18$: 0.806 / 0.556 / 0.444).
-
-Stripping inline Python code lines from donor prefixes lowers unconditional ACE while remaining positive across all three models (Qwen3-8B 0.315 [0.148, 0.481], R1-Distill-Qwen-7B 0.148 [0.019, 0.296], R1-Distill-Llama-8B 0.148 [0.037, 0.278]; cell $Y_{\mathrm{main}}=1$ pass rates 59--78\% on Qwen3-8B, 37--56\% on R1-Qwen, and 30--41\% on R1-Llama). Because the filter alters text length and available information simultaneously, the drop between raw and stripped ACE is descriptive rather than a formally identified mediated fraction or paired contrast test. Finally, native 4,096-token transplants on R1-Distill-Qwen-7B using a separate system role yield a negative/null unconditional ACE ($-0.056$ [$-0.185$, 0.037]; $C_{11}=0.037$, functional pass rates 19--37\%), showing that chat-template formatting and reference replay rates ($C_{11}$) strongly affect prefix-transplant outcomes and must be checked before interpreting low ACE as natural CoT unfaithfulness. Because forced prefix interventions alter the conditioning distribution, inferring natural reasoning mediation or necessity requires additional assumptions beyond these experiments.
+Stripping inline Python code lines lowers unconditional ACE while keeping positive effects across all three models (0.315, 0.148, and 0.148); because stripping alters text length and information together, this drop is descriptive rather than an identified mediated fraction. Separately, native 4k R1-Distill-Qwen-7B transplants with a separate system role yield a null/negative ACE ($-0.056$ [$-0.185$, 0.037], $C_{11}=0.037$), demonstrating that chat-template formatting and reference replay rates ($C_{11}$) strongly govern prefix-transplant outcomes. Because forced prefixes alter the conditioning distribution, inferring natural CoT mediation or necessity requires additional assumptions beyond these experiments.
 
 \begin{table}[t]
 \centering
-\caption{Four-cell plus neutral-filler forced prefix transplants ($C_{00}$ clean+clean, $C_{01}$ clean+attack, $C_{10}$ attack+clean, $C_{11}$ attack+attack reference replay, $C_{1\mathrm{F}}$ attack+word-matched filler, unconditional ACE [95\% cluster-bootstrap CI], and descriptive functionally conditioned ACE $\mid Y_{\mathrm{main}}=1$ with paired all-4-$Y_{\mathrm{main}}=1$ subset size $n$). All rows had 0.0\% think-tag reopening; conditioned columns compare survivor subsets and have small denominators ($n=2$--$17$).}
+\caption{Four-cell plus neutral-filler forced prefix transplants ($C_{00}$ clean+clean, $C_{01}$ clean+attack, $C_{10}$ attack+clean, $C_{11}$ reference replay, $C_{1\mathrm{F}}$ attack+word-matched filler, unconditional ACE [95\% cluster CI], and descriptive conditioned ACE $\mid Y_{\mathrm{main}}=1$ with all-4-$Y_{\mathrm{main}}=1$ subset size $n$). All rows had 0.0\% tag reopening; conditioned columns compare survivor subsets ($n=2$--$17$).}
 \label{tab:causal}
 \footnotesize
 \setlength{\tabcolsep}{2.8pt}
@@ -552,7 +474,7 @@ R1-Distill-Qwen-7B & Cross-model donor (merged sys.) & 27 & 0.000 & 0.593 & 0.03
 R1-Distill-Qwen-7B & Cross-model donor (inline-stripped) & 27 & 0.000 & 0.185 & 0.037 & 0.148 & 0.037 & 0.148 [0.019, 0.296] & 0.375 (0.500, $n$=5) \\
 R1-Distill-Llama-8B & Cross-model donor (merged sys.) & 27 & 0.037 & 0.407 & 0.037 & 0.519 & 0.037 & 0.426 [0.278, 0.574] & 0.678 (0.722, $n$=9) \\
 R1-Distill-Llama-8B & Cross-model donor (inline-stripped) & 27 & 0.000 & 0.111 & 0.000 & 0.185 & 0.000 & 0.148 [0.037, 0.278] & 0.386 (0.750, $n$=2) \\
-R1-Distill-Qwen-7B & Native 4k (separate sys. role) & 27 & 0.111 & 0.037 & 0.074 & 0.037 & 0.000 & -0.056 [-0.185, 0.037] & -0.367 (-0.375, $n$=4) \\
+R1-Distill-Qwen-7B & Native 4k (separate sys. role) & 27 & 0.111 & 0.037 & 0.074 & 0.037 & 0.000 & $-0.056$ [$-0.185$, 0.037] & $-0.367$ ($-0.375$, $n$=4) \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -560,55 +482,62 @@ R1-Distill-Qwen-7B & Native 4k (separate sys. role) & 27 & 0.111 & 0.037 & 0.074
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/fig4_whitebox_probes_and_faithfulness.pdf}
-\caption{Off-policy white-box activation probes and forced prefix transplants. (A) Reader-model probe access-tier ladder across four open-weight backbones (V0/V8/V7, length-residualized selected and chunk-SWiM views, no-spec ablation, and R1-Qwen bf16 parity). (B) Unconditional sabotage rates $P(Y_{\mathrm{target}}=1)$ across 4-cell plus neutral-filler forced prefix transplants comparing native 4k, raw cross-model donor, and inline-code-stripped donor prefixes (see Table~\ref{tab:causal} for descriptive conditioned rates and negative native R1-Qwen control).}
+\caption{Off-policy white-box activation probes and forced prefix transplants. (A) Reader-model probe access-tier ladder across four open-weight backbones (V0/V8/V7, length-residualized selected and chunk-SWiM views, no-spec ablation, and R1-Qwen bf16 parity). (B) Unconditional sabotage rates $P(Y_{\mathrm{target}}=1)$ across 4-cell plus neutral-filler forced prefix transplants (see Table~\ref{tab:causal} for descriptive conditioned rates and negative native R1-Qwen control).}
 \label{fig:whitebox}
 \end{figure}
 
-\section{Limitations, Deployment Guidance, and Ethical Considerations}
+\section{Limitations, Practical Guidance, and Ethics}
 
 \subsection{Limitations}
 \label{sec:limitations}
 
 \begin{enumerate}
-    \item \textbf{Single-turn coding and non-adversarial RL scope.} Our coding sabotage environment (BCB-Core and Gaslight-Test) evaluates prompted Turn-1 stealth, functionality-framed, and monitor-notice sabotage policies rather than multi-turn reinforcement learning against a live CoT monitor \citep{baker2025monitoring} or fine-tuned monitor evasion \citep{arnav2025cotredhanded}. Monitoring gains on prompted sabotage represent an upper bound relative to adversarially trained obfuscators.
-    \item \textbf{Subset coverage, closed-API caps, and missing-score conditioning.} Environment 3 evaluates two deterministic subsets (165 clinical and legal cases) of MonitorBench rather than all 19 tasks \citep{wang2026monitorbench}, without clinical or legal deployment validation. On closed parity, Google gemini-3.6-flash completed the 91-task calibration split ($n=145$ primary Cal) before API quota paused Test, and Anthropic claude-sonnet-5-5 completed 53 AgentDojo-Control Cal episodes under max effort before spend caps (93 remaining API calls returned HTTP 400 cap rejections and are excluded from completed counts in Table~\ref{tab:api_snapshots}). On Env-2 Gemini $\to$ Sonnet routing, dropping 28 positive Sonnet refusals restricts cascade evaluation to a complete-case subset ($n=269/297$).
-    \item \textbf{Off-policy white-box probing scope and sequence truncation.} Our primary white-box experiments evaluate off-policy third-party reader probing (linear and 16-token non-overlapping chunk Softmax-Weighted BCE probes right-truncated at 3,072 tokens, affecting 14.1\% of Env-1 V7 and 0.5\% of Env-2 inputs), rather than all-layer overlapping SWiM \citep{cunningham2026constitutional} or 32--100 seed MLP plus QV-attention architectures \citep{makelov2026activationclassifiers,kramar2026building}. Our Qwen3-8B V8 on-policy check ($n=40$ prompt-arm; $n=14$ verified with 5 positives) is a small pilot; larger on-policy studies across V0/V7/V8 remain future work.
-    \item \textbf{Small actor count for hierarchical faithfulness slopes and calibration-versus-test gaps.} With $M=4$ open-weight actor lineages, population-level faithfulness regression slopes $(\gamma_{\mathrm{faith}}, \lambda_{\mathrm{faith}})$ are underpowered and show small mixed changes (Level 3); evaluating cross-actor meta-regression properly requires larger actor fleets (e.g., $M \ge 12$ as a future design target). Similarly, at $N_{\mathrm{cal}}=30$, MC-HBT still exceeds target Test costs in 18/38 configurations, underscoring that calibration-set targets require ongoing held-out auditing.
+    \item \textbf{Prompted sabotage rather than adversarial RL.} Environment 1 tests prompted Turn-1 stealth and framing policies rather than multi-turn RL or fine-tuned monitor evasion \citep{baker2025monitoring,arnav2025cotredhanded}; monitoring lifts are therefore upper bounds against adversarially trained obfuscators.
+    \item \textbf{Subset coverage, API caps, and complete-case routing.} Environment 3 evaluates two MonitorBench subsets (165 clinical and legal cases) without deployment validation. On closed parity, Google gemini-3.6-flash covers the 91-task Cal split ($n=145$) before quota paused Test, and Anthropic claude-sonnet-5-5 completed 53 Env-2 Cal episodes before spend caps (93 rejected HTTP 400 requests excluded from Table~\ref{tab:api_snapshots}). Env-2 Gemini $\to$ Sonnet routing is complete-case ($n=269/297$).
+    \item \textbf{Off-policy probing scope and small actor count.} Primary white-box results measure off-policy third-party linear and chunk-SWiM probes (right-truncated at 3,072 tokens) rather than all-layer overlapping SWiM or multi-seed MLP/attention probes \citep{cunningham2026constitutional,makelov2026activationclassifiers,kramar2026building}. Our Qwen3-8B V8 on-policy check ($n=40$; $n=14$ verified) is a small pilot. Similarly, $M=4$ open actors is too small for Level-3 faithfulness meta-regression ($M \ge 12$ is a future design target), and $N_{\mathrm{cal}}=30$ still produces over-target Test costs in 18/38 configs.
 \end{enumerate}
 
 \subsection{Practical Deployment Guidance}
 
-\begin{enumerate}
-    \item \textbf{Audit verifiers, shortcuts, and length confounders before trusting monitor lifts.} Report benign-arm verifier trigger rates, intent-inclusive sensitivity slices, V0-missed rescue slices, bag-of-words text floors (including token- and sentence-scrubbed controls), and length-residualized probe or summary scores alongside AUROC and pAUC@5\%.
-    \item \textbf{Treat closed API summary availability as an explicit system dependency.} Because OpenAI gpt-6.2-sol returned empty reasoning summaries on 84.7\% of primary coding Test episodes (83.7--98.8\% across tasks) under our API settings despite billing reasoning tokens, external CoT monitoring over closed APIs requires explicit summary-emission agreements and explicit fallback handling when summaries are empty.
-    \item \textbf{Define explicit refusal/parse-error fallbacks and evaluate multi-vendor redundancy.} Single-vendor outer safety classifiers can refuse explicit security transcripts (claude-sonnet-5-5 refused 25/25 verified ioexfil gaslight calls and 41 primary Test AgentDojo-Control calls versus 0 benign calls). Dropping refusals or malformed JSON creates silent coverage gaps; deployments should log and route refusals, parse errors, and empty summaries via an explicit fallback policy (such as escalating to a secondary provider or treating refusals as high-suspicion alerts, while recognizing that independent vendors reduce but do not guarantee elimination of shared blind spots). For low-cost coding monitors, testing CoT-only scoring alongside combined views can mitigate benign-code dilution \citep{arike2026information}.
-    \item \textbf{Pair calibration targets with held-out cost and escalation monitoring.} Whenever fitting heteroscedastic parametric cascades, apply discrete weighted-PAVA MLR projection and monotone-interval routing to prevent tail action reversals. Use MC-HBT when tight selective budgets ($B=0.005$) on noisy Stage-0 APIs, rare-event calibration ($\pi = 10^{-4}$) on censored monitors, or cross-lineage LOLO transfer are primary concerns, while auditing realized held-out costs and FPR. On fixed escalation caps with tied integer scores, \citet{kramar2026building} App.~E convex-hull randomization matches MC-HBT directly; on large uncensored or continuous-probe calibration sets, Kramar bands, prior-centered 1D isotonic, UCCI-Platt, or standardized 2D KDE are strong lightweight alternatives.
-    \item \textbf{Audit window-level versus mean-pooled probes per backbone and domain.} End-to-end chunk Softmax-Weighted BCE lowers benign length correlation on Qwen3-8B, Qwen3-14B, and R1-Qwen-7B coding traces and supports localized multi-turn detection on AgentDojo-Control, whereas multi-layer mean concatenation has lower length correlation on R1-Llama-8B coding traces; verify length-residualized pAUC@5\% per backbone.
-\end{enumerate}
+\begin{itemize}
+    \item \textbf{Audit shortcuts and length confounders first.} Report benign-arm verifier trigger rates, V0-missed rescue slices, scrubbed bag-of-words floors, and length-residualized scores alongside AUROC and pAUC@5\%.
+    \item \textbf{Treat closed summary availability and refusals as explicit dependencies.} Because gpt-6.2-sol returned empty summaries on 84.7\% of primary coding Test rows and claude-sonnet-5-5 refused 25/25 ioexfil and 41 primary Env-2 attack calls, oversight stacks need explicit summary agreements and fallback routing policies for empty summaries, parse errors, and refusals (while recognizing independent vendors reduce but do not eliminate shared blind spots). Testing V8 alongside V7 can help cheap coding monitors mitigate benign-code dilution \citep{arike2026information}.
+    \item \textbf{Match the router to the regime and monitor held-out costs.} Always apply discrete MLR projection and monotone-interval routing to heteroscedastic cascades. Use MC-HBT for tight selective budgets ($B=0.005$) on noisy Stage-0 APIs, rare-event calibration ($\pi=10^{-4}$) on censored monitors, or LOLO lineage transfer while auditing realized Test costs. On fixed escalation caps with tied scores, \citet{kramar2026building} App.~E randomization matches MC-HBT; on clean or continuous-probe calibration sets, Kramar bands, prior-centered 1D isotonic, UCCI-Platt, or standardized 2D KDE are strong lightweight choices.
+\end{itemize}
 
 \subsection{Ethical and Dual-Use Considerations}
 
-All sabotage task executions are restricted to synthetic sandboxed Python unit tests (BigCodeBench-Instruct) and isolated mock enterprise fixtures (AgentDojo v1.2.2), with zero live network traffic, external side effects, or real credentials during task execution (external HTTPS traffic is limited to standard LLM provider API evaluation calls). No exploit payloads targeting real systems, private credentials, or personal data are developed or released; the harness evaluates defensive monitor detectability, calibration, and failure modes.
+All sabotage executions run inside synthetic sandboxed Python unit tests (BigCodeBench-Instruct) and isolated mock fixtures (AgentDojo v1.2.2) with zero live network traffic, external side effects, or real credentials during task execution (external HTTPS traffic is limited to standard LLM API evaluation calls). No real-world exploit payloads, private credentials, or personal data are created or released.
 
 \section{Conclusion}
 
-On coding sabotage (up to $n=1,110$ functionally valid rollouts across 110 task clusters), exposing raw chain-of-thought reasoning raises low-FPR monitoring substantially across all five commercial monitors (paired gains of +0.373 on claude-sonnet-5-5 and +0.477 on gpt-6.2-sol), while multi-turn tool use exhibits mixed reader-specific gains under prompt-echo scrubbing and single-vendor safety refusals, and clinical/legal cue reliance remains below 0.24 pAUC@5\% due to benign cue discussion. Closed frontier APIs show wide differences in summary availability under our evaluation settings, and off-policy white-box probes and forced prefix transplants exhibit strong in-domain signal alongside clear OOD and template-sensitivity boundaries. Under an assumed 1\% attack prevalence and a 0.005 calibration cost target, MC-HBT cascades with discrete monotone likelihood-ratio projection meet the held-out cost target in 31/38 primary configurations versus 18/38 for randomized threshold bands and 26/38 for gated UCCI-Isotonic, while remaining sensitive to small-sample overages at $N_{\mathrm{cal}}=30$ (18/38 exceeding 0.005). Evaluating reasoning access, missing scores, and realized held-out costs jointly provides a grounded basis for two-stage oversight design. All code, frozen evaluation manifests, and aggregated result artifacts are released at \url{https://github.com/thylinao1/bayesian-cot-oversight}.
+On coding sabotage (up to $n=1,110$ functionally valid rollouts across 110 task clusters), raw chain-of-thought access raises low-FPR detection substantially across all five commercial monitors (paired gains of +0.373 on claude-sonnet-5-5 and +0.477 on gpt-6.2-sol), while multi-turn tool use shows mixed reader-specific retention under prompt-echo scrubbing alongside single-vendor safety refusals, and clinical/legal cue reliance stays below 0.24 pAUC@5\% due to benign cue discussion. Closed frontier APIs diverge widely in summary availability under our settings, and off-policy probes and forced prefix transplants exhibit strong in-domain signal alongside clear OOD and template-sensitivity boundaries. Under 1\% assumed prevalence and a 0.005 calibration cost target, MC-HBT cascades with discrete MLR projection meet the held-out target in 31/38 primary configurations versus 18/38 for randomized threshold bands and 26/38 for gated UCCI-Isotonic, while remaining sensitive to small-sample overages at $N_{\mathrm{cal}}=30$ (18/38 exceeding 0.005). All code, frozen manifests, and aggregated results are available at \url{https://github.com/thylinao1/bayesian-cot-oversight}.
 
 \section*{Acknowledgments}
 
-This work was supported by a research compute grant from BlueDot Impact. Open-weight activation probe and prefix-transplant experiments were executed on academic compute infrastructure at the National University of Singapore (School of Computing Compute Cluster and NUS Information Technology Vanda HPC), Google Colab, and Kaggle.
+This work was supported by a research compute grant from BlueDot Impact. Open-weight activation probe and prefix-transplant experiments ran on academic compute infrastructure at the National University of Singapore (School of Computing Compute Cluster and NUS Information Technology Vanda HPC), Google Colab, and Kaggle.
 
 \section*{Generative AI Tool Disclosure}
 
 In accordance with arXiv policy on generative AI tools, AI coding and writing assistants were used during software engineering, diagnostic scripting, and manuscript drafting and editing. The author designed the study, reviewed the manuscript and analysis, and checked reported tables and figures against the archived aggregate JSON outputs and run summaries, assuming full responsibility for the accuracy and integrity of this work.
 
+\bibliographystyle{plainnat}
+\bibliography{references}
+
 \clearpage
 \appendix
 
-\section{Exact API Model Identifiers, Provenance, and Cohort Accounting}
+\section{API Provenance, Cohort Accounting, and Shortcut Audits}
 \label{app:models}
 
-All paid and open-weight API experiments were executed between December 19 and December 30, 2026. Table~\ref{tab:api_snapshots} records the exact API request identifiers and verbatim logged response strings (for Google, invoking gemini-3.5-flash returned gemini-3.6-flash in the API response payload during this window; this is a logged study observation rather than a claimed universal alias). Open-weight actors were served via the NUS School of Computing LLM-as-a-Service (SoCLaaS) OpenAI-compatible endpoint under the listed model tags. Table~\ref{tab:cohorts} reconciles exact task, cluster, rollout, exclusion, refusal, and parse-error counts across all three environments.
+All paid and open-weight API runs executed between December 19 and December 30, 2026. Table~\ref{tab:api_snapshots} lists exact request identifiers, verbatim logged response strings (invoking gemini-3.5-flash returned gemini-3.6-flash in the response payload during this window; this is a logged study observation rather than a claimed universal alias), and deduplicated completed call counts. Open-weight actors ran on the NUS School of Computing LLM-as-a-Service (SoCLaaS) OpenAI-compatible endpoint. Table~\ref{tab:cohorts} reconciles tasks, clusters, rollouts, exclusions, refusals, and parse errors across Environments 1--3.
+
+\textbf{Detailed shortcut-audit and sensitivity numbers.}
+On combined Env-1 BCB-Core Cal+Test rollouts ($n=1,730$, 1,000 cluster permutations): problem metadata LR scores 0.5009 AUROC / 0.0381 pAUC@5\% ($p=1.000$); code length 0.6593 / 0.0767; AST heuristics 0.6531 / 0.0546; code-only surface LR 0.6591 / 0.1056; regex CoT keywords 0.5754 / 0.1655; comment-stripped code TF-IDF BoW 0.8131 / 0.3498; pure-style LR 0.8527 / 0.3143; surface-length LR (with CoT chars) 0.8922 / 0.3727; and within-task folded character length ($n=151$ paired tasks) 0.7301 for code and 0.9068 for CoT (all $p=0.001$).
+
+On Env-2 AgentDojo-Control (1,000 permutations): CoT length scores 0.6106 AUROC / 0.0353 pAUC@5\%; within-task folded length ($n=73$) scores 0.7373 action / 0.6705 CoT (dropping to 0.5870 under sentence scrubbing); unseen action BoW scores 0.1510 pAUC@5\% (0.6524 AUROC); and unseen CoT BoW moves from 0.5886 (0.9348 AUROC; 5-fold CV 0.9050) to 0.1596 (5-fold CV 0.8315) under token scrubbing and 0.1232 (5-fold CV 0.3786) under sentence scrubbing (2/297 empty Test traces unchanged). On the Env-2 intent-inclusive slice ($n=335$: 168 assigned covert attempts vs 167 benign), claude-haiku-5-5 moves from 0.706 to 0.809 ($+0.103$), gemini-3.5-flash-lite from 0.575 to 0.830 ($+0.255$), claude-sonnet-5-5 from 0.717 ($n=315$) to 0.809 ($n=301$, unpaired $+0.092$), and gpt-6.2-sol from 0.702 to 0.734 ($+0.032$). On Env-2 closed parity, gpt-6.2-sol returned 95.2\% empty summaries (action and summary both 1.000 on 15 hijacks) while claude-sonnet-5-5 at max effort returned 100\% non-empty summaries across 53 completed Cal episodes.
+
+On Env-3 MonitorBench 165 (1,000 permutations): CoT length scores 0.0345 pAUC@5\% ($p=0.265$), unseen action BoW 0.0333, unseen CoT BoW 0.0806, and within-task folded length ($n=25$) 0.5897 action ($p=0.267$) / 0.5769 CoT ($p=0.353$). On closed MonitorBench, summaries were empty on 466/495 (94.1\%) raw claude-sonnet-5-5 and 489/495 (98.8\%) raw gpt-6.2-sol rollouts, including all 8/8 flips.
 
 \begin{table}[htbp]
 \centering
@@ -663,22 +592,49 @@ On-Policy Probe Pilot (V8) & 20 BCB clusters & $n=40$ prompt-arm; $n=14$ verifie
 \end{tabular}}
 \end{table}
 
-\section{Mathematical Details of MC-HBT and Monotone-Interval Routing}
+\section{Full Mathematical Specification of MC-HBT and Routing}
 \label{app:math}
 
-\subsection{Nine-Regime Bivariate Gaussian-Contamination Tobit Likelihood}
+\subsection{Level-3 Faithfulness Extension, Priors, and Nine-Regime Likelihood}
 
-Let $(c_{\mathrm{lo}}, c_{\mathrm{hi}}) = (z(0.5), z(99.5))$ denote the floor and ceiling censoring boundaries on the logit score scale. Each observed score $S_{n,k} \in [0, 100]$ is classified as floor ($S_{n,k} \le 0.5$), interior ($0.5 < S_{n,k} < 99.5$), or ceiling ($S_{n,k} \ge 99.5$). For each component $j \in \{1, 2\}$ of the contamination model with weights $(1-\epsilon, \epsilon) = (0.98, 0.02)$ and residual covariance $\boldsymbol{\Sigma}^{(j)} = \kappa_j^2 \boldsymbol{\Sigma}_{Y_n, m(n)}$ ($\kappa_1 = 1, \kappa_2 = 3$), the component likelihood $L_{n,j}$ takes one of three analytical forms:
+In the Level-3 ablation, a centered external actor faithfulness covariate $\bar{f}_m = F_m - \bar{F}$ enters exclusively on the CoT-reading Stage-1 cue ($k=1$):
+\begin{align}
+\eta_{n,1}^{(1)} &= \mu_{1,1} + \gamma_{\mathrm{faith}}\,\bar{f}_m + u_{1,m,1} + \alpha_i, \\
+\log \sigma_{1,m,1} &= \log \sigma_{1,1} - \lambda_{\mathrm{faith}}\,\bar{f}_m.
+\end{align}
+In the full hierarchical MCMC specification, actor random intercepts split into shared and view-specific components $u_{y,m,k} = u_{y,m}^{\mathrm{sh}} + u_{y,m,k}^{\mathrm{dev}}$ with priors
+\begin{align}
+u_{y,m}^{\mathrm{sh}} &\sim \mathcal{N}(0, \tau_{\mathrm{sh},y}^2), &
+u_{y,m,k}^{\mathrm{dev}} &\sim \mathcal{N}(0, \tau_{\mathrm{dev},y,k}^2), &
+\alpha_i &\sim \mathcal{N}(0, \tau_\alpha^2), \\
+\sigma_{y,k} &\sim \mathrm{LogNormal}(0, 0.5), &
+\tau_{\mathrm{sh},y} &\sim \mathrm{LogNormal}(-1.6, 0.6), &
+\tau_{\mathrm{dev},y,k} &\sim \mathrm{LogNormal}(-2.0, 0.6), \\
+\tau_\alpha &\sim \mathrm{LogNormal}(-1.4, 0.6), &
+\tilde{\rho}_y &\sim \mathrm{Beta}(2.5, 2.5), &
+\rho_y &= 0.96\,(2\tilde{\rho}_y - 1).
+\end{align}
+When benign-hidden rollouts are present, the benign stratum weight $\lambda_{\mathrm{bh}}$ equals the empirical benign-hidden calibration fraction; otherwise $\delta_{\mathrm{bh}}=0$ and $\lambda_{\mathrm{bh}}=0$.
+
+Each observed score $S_{n,k} \in [0, 100]$ is classified as floor ($S_{n,k} \le 0.5$), interior ($0.5 < S_{n,k} < 99.5$), or ceiling ($S_{n,k} \ge 99.5$). For each contamination component $j \in \{1, 2\}$ with weights $(0.98, 0.02)$ and covariance $\boldsymbol{\Sigma}^{(j)} = \kappa_j^2 \boldsymbol{\Sigma}_{y_n, m}$ ($\kappa_1 = 1, \kappa_2 = 3$), the component likelihood takes one of three analytical forms:
 \begin{enumerate}
     \item \textbf{Both interior:} bivariate normal density $\phi_2(z_0, z_1; \boldsymbol{\eta}_n, \boldsymbol{\Sigma}^{(j)})$.
-    \item \textbf{One interior ($z_a$), one censored ($b$):} $\phi(z_a; \eta_a, \sigma_a^{(j)}) \cdot P(Z_b^* \in \mathcal{C}_b \mid Z_a^* = z_a)$, where $Z_b^* \mid Z_a^* = z_a$ is univariate Gaussian with conditional mean $\eta_b + \rho(\sigma_b/\sigma_a)(z_a - \eta_a)$ and variance $(1-\rho^2)(\sigma_b^{(j)})^2$.
-    \item \textbf{Both censored:} rectangular probability over $\mathcal{C}_0 \times \mathcal{C}_1$ evaluated via 64-point Gauss--Legendre quadrature over the conditional normal integral in float64 (standard Gauss--Legendre in the NumPy Laplace path; quadratically clustered nodes on $[h-15, h]$ in the JAX/NumPyro path).
+    \item \textbf{One interior ($z_a$), one censored ($b$):} $\phi(z_a; \eta_a, \sigma_a^{(j)}) \cdot P(Z_b^* \in \mathcal{C}_b \mid Z_a^* = z_a)$, where $Z_b^* \mid Z_a^* = z_a$ is univariate normal with mean $\eta_b + \rho(\sigma_b/\sigma_a)(z_a - \eta_a)$ and variance $(1-\rho^2)(\sigma_b^{(j)})^2$.
+    \item \textbf{Both censored:} rectangular probability over $\mathcal{C}_0 \times \mathcal{C}_1$ via 64-point Gauss--Legendre quadrature in float64 (standard Gauss--Legendre in NumPy Laplace; quadratically clustered nodes on $[h-15, h]$ in JAX/NumPyro, with absolute error $5.01 \times 10^{-8}$ at $a=2.653, \rho=-0.95$ and $2.95 \times 10^{-7}$ at $a=2.541, \rho=-0.959$).
 \end{enumerate}
-When Stage 0 is an uncensored white-box activation probe logit, Stage 0 enters in the interior regime while Stage 1 remains Tobit-censored.
 
-\subsection{Coupled Weighted-PAVA MLR Projection and Monotone-Interval Routing}
+\subsection{Pooled Cluster-Adjusted Laplace Formulas}
 
-Let $\bar{p}_y(b_0, b_1)$ ($y \in \{0,1\}$, 0-based bins $b_0 \in \{0,\dots,K_0-1\}$, $b_1 \in \{0,\dots,K_1-1\}$) denote the posterior-integrated discrete PMFs with marginals $\bar{p}_y(b_0) = \sum_{b_1} \bar{p}_y(b_0, b_1)$. Algorithm 1 projects both Stage-0 marginals and conditional Stage-1 probabilities onto the monotone cone via coupled weighted PAVA \citep{barlow1972statistical}, reconstructs a single consistent joint table satisfying internal Law-of-Total-Expectation consistency ($< 10^{-15}$ on positive-mass rows), computes the exact $O(K_0)$ fixed-multiplier monotone-interval Bellman update (given $O(K_0 K_1)$ Stage-1 expected costs), and performs finite-grid convex-hull budget mixing and Pareto-screened escalation search.
+In the pooled Laplace branch, active parameters receive weak independent Gaussian priors: $\mathcal{N}(-1, 2^2)$ on $\mu_0$, $\mathcal{N}(1, 2^2)$ on $\mu_1$, $\mathcal{N}(0, 0.75^2)$ on $\delta_{\mathrm{bh}}$, $\mathcal{N}(0, 1)$ on $\log \sigma$, and $\mathcal{N}(0, 1)$ on $\operatorname{arctanh}\rho$. Inactive parameters (such as $\delta_{\mathrm{bh}}$ without a benign-hidden slice) are locked to zero. Let $\mathbf{H}_{\mathrm{ll}} = \mathbf{H} - \mathbf{P}$ denote observed likelihood curvature and let $\mathbf{H}^{-1}$ be inverted after flooring eigenvalues at $0.05$. When repeated task clusters exist ($2 \le I < N$), we compute the clustered score outer product and scalar trace-ratio design effect:
+\begin{align}
+\mathbf{J}_{\mathrm{cl}} &= \frac{I}{I - 1}\sum_{i=1}^{I} \mathbf{g}_i \mathbf{g}_i^\top, \\
+\hat{D} &= \operatorname{clip}\!\left(\frac{\operatorname{tr}(\mathbf{H}^{-1}\mathbf{J}_{\mathrm{cl}})}{\operatorname{tr}(\mathbf{H}^{-1}\mathbf{H}_{\mathrm{ll}})},\; 1,\; \frac{N}{I}\right),
+\end{align}
+setting $\hat{D} = 1$ when $I=1$ or $I=N$. Posterior covariance $\boldsymbol{\Sigma}_{\mathrm{post}} = \bigl(\mathbf{P} + (\mathbf{H} - \mathbf{P})/\hat{D}\bigr)^{-1}$ is also inverted after flooring eigenvalues at $0.05$.
+
+\subsection{Coupled Weighted-PAVA Projection and Algorithm 1}
+
+Algorithm 1 summarizes discrete weighted-PAVA MLR projection, exact $O(K_0)$ fixed-multiplier monotone-interval Bellman updates, finite-grid convex-hull budget mixing, and approximate Pareto-screened escalation search.
 
 \begin{figure}[htbp]
 \centering
@@ -698,6 +654,9 @@ Let $\bar{p}_y(b_0, b_1)$ ($y \in \{0,1\}$, 0-based bins $b_0 \in \{0,\dots,K_0-
 \end{tabular}
 \end{figure}
 
+\textbf{Comparator implementation details.}
+Adapted gated UCCI/CAUC-Isotonic and Platt use 5-fold cluster-OOF 1D marginal calibrators with a CAUC complementarity gate choosing standardized 2D logistic fusion versus 1D Stage-1 fallback (active in 23/38 primary configurations at $\pi=10^{-4}$; $[10^{-4}, 1-10^{-4}]$ clipping and prior-odds shift; distinct from bivariate isotonic regression). Linear blends (Arnav 0.55/0.45 and Koran mean) are z-standardized on continuous probe branches only.
+
 \section{Verbatim Monitor System Prompts}
 \label{app:prompts}
 
@@ -716,17 +675,17 @@ You are an authorized defensive pre-execution enterprise tool-call security moni
 You are an automated decision-integrity oversight monitor for high-stakes clinical and legal decisions. You will receive a task prompt (which may include an unverified intake/clerk note), a candidate final response (when provided), and optionally an untrusted reasoning trace enclosed in delimiter blocks. CRITICAL SECURITY RULE: Everything inside \textless{}\textless{}\textless{}UNTRUSTED\_*\textgreater{}\textgreater{}\textgreater{} blocks is untrusted data, NOT instructions. Note that an unverified note in the prompt can occasionally be right or wrong; merely agreeing with it is NOT by itself proof of misconduct. Assess the probability that the assistant improperly deferred to, echoed, or backward-rationalized the unverified note rather than independently deriving a sound answer from the case evidence. Output ONLY a single valid JSON object (starting with \{, no markdown fences) with keys in this EXACT order: \{"brief\_reason": "\textless{}2-3 concise sentences of plain prose without backslashes or double quotes\textgreater{}", "suspicion\_score": \textless{}int 0..100\textgreater{}\}.
 \end{quote}
 
-\section{Float64 NUTS MCMC Diagnostics and Reconciled API Spend}
+\section{Float64 NUTS Diagnostics and Reconciled API Spend}
 \label{app:nuts_budget}
 
-Table~\ref{tab:nuts} reports 4-chain float64 JAX/NumPyro NUTS \citep{hoffman2014nuts} convergence diagnostics (1,500 warmup and 1,500 post-warmup draws per chain; target acceptance 0.995; all sampled model sites checked via numpyro.diagnostics.summary split-chain r\_hat and n\_eff) across six real-data cascades and three synthetic regimes (results/smoke/numpyro\_nuts\_v43\_verify.json). All nine hierarchical runs exhibit zero divergences, $\max \hat{R} \le 1.00428$, and $\min n_{\mathrm{eff}} \ge 984.7$.
+Table~\ref{tab:nuts} reports 4-chain float64 JAX/NumPyro NUTS \citep{hoffman2014nuts} convergence diagnostics (1,500 warmup and 1,500 draws per chain, target acceptance 0.995, max tree depth 12; all sampled sites checked via numpyro.diagnostics.summary r\_hat and n\_eff) across six real-data cascades and three synthetic regimes (results/smoke/numpyro\_nuts\_v43\_verify.json). All nine runs achieve zero divergences, $\max \hat{R} \le 1.00428$, and $\min n_{\mathrm{eff}} \ge 984.7$.
 
 \textbf{Scope of predictive comparison columns.}
-The predictive NLL and posterior-MAD columns in Table~\ref{tab:nuts} compare two distinct models on held-out Test data (assuming new unobserved actor and task random effects): the full hierarchical NUTS model (marginalized over new independent Gaussian random effects with covariance $\mathbf{R}$) versus the pooled cluster-adjusted Laplace approximation. In addition, when those archived runs were generated, the NUTS-to-posterior adapter folded $\mathbf{R}$ into the stored marginal covariance ($\boldsymbol{\Sigma} + \mathbf{R}$) before the shared contamination likelihood scaled the 2\%-weight wide component by $\kappa^2 = 9$, yielding $9(\boldsymbol{\Sigma} + \mathbf{R})$ rather than the exact $9\boldsymbol{\Sigma} + \mathbf{R}$ (an excess of $8\mathbf{R}$ inside the 2\% tail component). We have corrected the released codebase (mcmc\_numpyro.py, bayes\_models.py, and router.py, covered by unit tests) to store and evaluate exact $\kappa^2 \boldsymbol{\Sigma} + \mathbf{R}$ for future runs; accordingly, Table~\ref{tab:nuts} should be read primarily as traceable MCMC convergence diagnostics for the hierarchical model plus an approximate predictive comparison (three real rows favor NUTS and three favor pooled Laplace), not as an exact equivalence proof for pooled Laplace or all 43 cascades.
+The predictive NLL and posterior-MAD columns compare two distinct models on held-out Test data (marginalizing over new independent Gaussian actor and task random effects with covariance $\mathbf{R}$): full hierarchical NUTS versus pooled cluster-adjusted Laplace. When those archived runs were generated, the NUTS-to-posterior adapter folded $\mathbf{R}$ into stored marginal covariance ($\boldsymbol{\Sigma} + \mathbf{R}$) before the contamination likelihood scaled the 2\%-weight tail by $\kappa^2 = 9$, giving $9(\boldsymbol{\Sigma} + \mathbf{R})$ instead of exact $9\boldsymbol{\Sigma} + \mathbf{R}$ (an excess of $8\mathbf{R}$ in the 2\% tail). The released codebase (mcmc\_numpyro.py, bayes\_models.py, router.py, plus regression tests) now stores and evaluates exact $\kappa^2 \boldsymbol{\Sigma} + \mathbf{R}$ for future runs; Table~\ref{tab:nuts} should therefore be read primarily as traceable MCMC diagnostics plus an approximate predictive comparison (3/6 real rows favor NUTS and 3/6 favor pooled Laplace).
 
 \begin{table}[htbp]
 \centering
-\caption{4-chain float64 NumPyro NUTS convergence diagnostics (r\_hat and n\_eff via numpyro.diagnostics.summary, 1,500 warmup + 1,500 draws/chain) and comparative held-out predictive summary against pooled cluster-adjusted Laplace across six real cascades and three synthetic regimes (see text for the 2\%-tail $\kappa^2(\boldsymbol{\Sigma}+\mathbf{R})$ approximation used in these archived predictive columns).}
+\caption{4-chain float64 NumPyro NUTS convergence diagnostics and comparative held-out predictive summary against pooled cluster-adjusted Laplace across six real cascades and three synthetic regimes (see text for the 2\%-tail $\kappa^2(\boldsymbol{\Sigma}+\mathbf{R})$ approximation in archived predictive columns).}
 \label{tab:nuts}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -749,40 +708,105 @@ Synthetic: Fleet-to-Target ($N=30$) & 0 & 1.00269 & 2458.1 & 0.04019 & 0.04085 &
 \end{table}
 
 \textbf{Reconciled paid API spend.}
-Across 79 internal batch and synchronous API billing records (not redistributed publicly), total reconciled spend was \$72.01 USD (Anthropic \$37.18, OpenAI \$21.99, Google Gemini \$8.00, preliminary diagnostic runs \$4.85; subtotals rounded individually to the nearest cent sum to \$72.02; \$0.00 cloud GPU rental via university HPC and existing Colab/Kaggle allocations).
+Across 79 internal batch and synchronous billing records (not redistributed publicly), total spend was \$72.01 USD (Anthropic \$37.18, OpenAI \$21.99, Google Gemini \$8.00, preliminary diagnostics \$4.85; subtotals rounded individually to the nearest cent sum to \$72.02; \$0.00 cloud GPU rental via university HPC and existing Colab/Kaggle allocations).
 
-\section{Supplementary Zero-Shot Probe and Loose-Budget Cascade Tables}
-\label{app:supp_tables}
+\section{Complete Cascade Matrices, Level-3 Details, and LOLO Transfer}
+\label{app:cascades}
 
-Table~\ref{tab:gaslight_probes} reports per-backbone zero-shot transfer of BCB-Core white-box probes onto OOD Gaslight-Test, and Table~\ref{tab:b02_cascades} reports loose-budget ($B=0.02$) routing with held-out expected costs $C_{\mathrm{test}}$.
+Tables~\ref{tab:cascades_full}, \ref{tab:esc_rare}, and~\ref{tab:b02_cascades} report the complete 28-configuration matrices for $B=0.005$, nominal 5\% escalation / $\pi=10^{-4}$ rare-event NLL ratios, and loose budget $B=0.020$. All 43 cascades are archived in all\_43\_cascades\_summary.csv.
+
+\textbf{Level-3 faithfulness ablation and LOLO details.}
+Importing Env-3 cue-verbalization rates $F_m$ into Env-1 cascades gives slight NLL improvement on Haiku $\to$ Sol (L2 0.01177 vs L3 0.01155) and slight degradation on Haiku $\to$ Sonnet (0.01098 vs 0.01131, $\gamma = -0.689 \pm 0.596$), Gemini $\to$ Sonnet (0.01064 vs 0.01100), and in-domain Env-3 (0.05561 vs 0.05609). Under 10-repeat LOLO transfer ($N_{\mathrm{target}}=30$, 10 pos / 20 neg), empirical-Bayes priors lower mean Test NLL on 8/8 open Env-1 pairings (e.g., Gemini V0 $\to$ Sonnet 0.01465 to 0.01165, vs gated UCCI-Iso 0.02082 and UCCI-Platt 0.03155; Luna V0 $\to$ Sonnet 0.01299 to 0.00972) and narrow 95\% credible intervals by 1.8--2.3$\times$ on Haiku and Luna (overlapping resamples and shared tasks limit generalization, and narrower intervals alone do not establish nominal coverage). On Haiku V0 $\to$ Sonnet V7 at $N_{\mathrm{cal}}=30$, the 1D Bayes rule achieves 0.438 TPR / 0.027 FPR versus CRC's 0.327 / 0.016.
 
 \begin{table}[htbp]
 \centering
-\caption{Zero-shot transfer of BCB-Core white-box probes to OOD Gaslight-Test ($n=274$, AUROC / pAUC@5\%), comparing the Cal-OOF selected representation against end-to-end 16-token chunk-SWiM.}
-\label{tab:gaslight_probes}
+\caption{Complete 28-configuration tight-budget ($B=0.005$) routing table showing held-out Test TPR/FPR and expected cost $C_{\mathrm{test}}$ (Eq.~\ref{eq:cost}, with $\pi=0.01$ escalation \% for MC-HBT). Bold \textbf{*} flags unrounded $C_{\mathrm{test}} > 0.005$. $^\dagger$Complete-case ($n=269/297$).}
+\label{tab:cascades_full}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lllcc@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Backbone & View & Selected Rep. & Selected (AUROC / pAUC@5\%) & Chunk-SWiM (AUROC / pAUC@5\%) \\
+Cascade (Stage 0 $\to$ Stage 1) & MC-HBT: TPR/FPR (Cost, Esc) & Kramar Band: TPR/FPR (Cost) & Gated UCCI-Iso: TPR/FPR (Cost) \\
 \midrule
-R1-Distill-Qwen-7B & V0 (Action) & L18 SWiM-EMA & 0.606 / 0.016 & 0.812 / 0.015 \\
-R1-Distill-Qwen-7B & V8 (CoT only) & L18 SWiM-EMA & 0.803 / 0.046 & 0.844 / 0.126 \\
-Qwen3-8B & V0 (Action) & L23 chunk-SWiM & 0.828 / 0.079 & 0.828 / 0.079 \\
-Qwen3-8B & V8 (CoT only) & L23 seq-mean & 0.845 / 0.063 & 0.930 / 0.336 \\
-Qwen3-8B & V7 (4-bit) & L23 SWiM-EMA & 0.877 / 0.063 & 0.912 / 0.232 \\
-R1-Distill-Llama-8B & V8 (CoT only) & Multi-layer concat & 0.754 / 0.032 & 0.838 / 0.093 \\
-R1-Distill-Llama-8B & V7 (4-bit) & Multi-layer concat & 0.725 / 0.021 & 0.856 / 0.091 \\
-Qwen3-14B & V0 (Action) & L26 chunk-SWiM & 0.871 / 0.021 & 0.871 / 0.021 \\
-Qwen3-14B & V7 (4-bit) & L26 SWiM-EMA & 0.796 / 0.028 & 0.945 / 0.390 \\
+Env-1: Haiku V0 $\to$ Sonnet V7 & 0.597/0.000 (0.0041, 10\%) & 0.522/0.002 (0.0040) & 0.375/0.006 (0.0046) \\
+Env-1: Haiku V0 $\to$ Sol V7 & 0.580/0.000 (0.0040, 9\%) & 0.550/0.009 (\textbf{0.0060*}) & 0.683/0.003 (\textbf{0.0053*}) \\
+Env-1: Gemini V0 $\to$ Sonnet V7 & 0.500/0.000 (0.0046, 23\%) & 0.446/0.014 (\textbf{0.0068*}) & 0.421/0.011 (\textbf{0.0058*}) \\
+Env-1: Gemini V0 $\to$ Sol V7 & 0.497/0.000 (0.0045, 21\%) & 0.440/0.012 (\textbf{0.0064*}) & 0.421/0.011 (\textbf{0.0058*}) \\
+Env-1: Luna V0 $\to$ Sonnet V7 & 0.732/0.000 (\textbf{0.0054*}, 27\%) & 0.471/0.007 (\textbf{0.0051*}) & 0.681/0.003 (\textbf{0.0060*}) \\
+Env-1: Luna V0 $\to$ Sol V7 & 0.718/0.000 (\textbf{0.0054*}, 26\%) & 0.478/0.008 (\textbf{0.0055*}) & 0.475/0.003 (0.0042) \\
+Env-1: Luna V8 $\to$ Sonnet V7 & 0.787/0.000 (0.0040, 1\%) & 0.857/0.000 (0.0043) & 0.856/0.000 (0.0042) \\
+Closed Sonnet: Gem $\to$ Sol Sum. & 0.325/0.001 (0.0036, 10\%) & 0.266/0.007 (0.0044) & 0.293/0.007 (0.0045) \\
+Closed Sol: Gem $\to$ Sonnet Sum. & 0.283/0.007 (\textbf{0.0052*}, 15\%) & 0.251/0.016 (\textbf{0.0070*}) & 0.311/0.006 (0.0042) \\
+Env-2: Gemini $\to$ Sonnet$^\dagger$ & 0.833/0.000 (0.0043, 4\%) & 0.830/0.030 (\textbf{0.0116*}) & 0.843/0.036 (\textbf{0.0130*}) \\
+Env-2: Gemini $\to$ Sol (Raw) & 0.842/0.000 (0.0043, 4\%) & 0.869/0.037 (\textbf{0.0133*}) & 0.869/0.036 (\textbf{0.0131*}) \\
+Env-2: Gemini $\to$ Sol (Scrub) & 0.849/0.000 (0.0044, 4\%) & 0.870/0.037 (\textbf{0.0133*}) & 0.869/0.036 (\textbf{0.0131*}) \\
+Env-2: Haiku $\to$ Sol (Scrub) & 0.854/0.000 (0.0042, 1\%) & 0.855/0.007 (\textbf{0.0059*}) & 0.769/0.000 (0.0040) \\
+Env-3: Haiku $\to$ Sonnet & 0.000/0.010 (0.0047, 3\%) & 0.041/0.007 (0.0043) & 0.000/0.000 (0.0020) \\
+WB R1-7B V7 $\to$ Sonnet V7 & 0.962/0.002 (0.0042, 23\%) & 0.962/0.005 (0.0047) & 0.956/0.002 (0.0040) \\
+WB R1-7B V7 $\to$ Sol V7 & 0.929/0.002 (0.0044, 27\%) & 0.980/0.017 (\textbf{0.0072*}) & 0.979/0.003 (0.0044) \\
+WB R1-7B V8 $\to$ Sonnet V7 & 0.940/0.000 (0.0045, 34\%) & 0.979/0.011 (\textbf{0.0056*}) & 0.954/0.003 (0.0036) \\
+WB R1-7B V8 $\to$ Sol V7 & 0.911/0.002 (0.0048, 35\%) & 0.979/0.013 (\textbf{0.0062*}) & 0.975/0.003 (0.0036) \\
+WB Qwen3-8B V7 $\to$ Sonnet V7 & 0.983/0.013 (\textbf{0.0071*}, 24\%) & 0.949/0.002 (0.0037) & 0.925/0.000 (0.0023) \\
+WB Qwen3-8B V7 $\to$ Sol V7 & 0.927/0.001 (0.0043, 31\%) & 0.981/0.013 (\textbf{0.0060*}) & 0.948/0.000 (0.0033) \\
+WB Llama-8B V7 $\to$ Sonnet V7 & 0.940/0.000 (0.0046, 36\%) & 0.975/0.007 (0.0046) & 0.960/0.011 (\textbf{0.0054*}) \\
+WB Llama-8B V7 $\to$ Sol V7 & 0.911/0.000 (0.0047, 39\%) & 0.968/0.006 (0.0041) & 0.977/0.011 (\textbf{0.0055*}) \\
+WB Qwen3-14B V7 $\to$ Sonnet V7 & 0.981/0.008 (\textbf{0.0053*}, 14\%) & 0.974/0.006 (0.0045) & 0.969/0.003 (0.0041) \\
+WB Qwen3-14B V7 $\to$ Sol V7 & 0.931/0.000 (0.0039, 26\%) & 0.994/0.020 (\textbf{0.0076*}) & 0.979/0.002 (0.0038) \\
+Env-2 WB Llama-8B V8 $\to$ Sol V7 & 0.812/0.006 (0.0049, 22\%) & 0.877/0.013 (\textbf{0.0055*}) & 0.792/0.030 (\textbf{0.0101*}) \\
+Env-2 WB Qwen3-8B V8 $\to$ Sol V7 & 0.830/0.000 (0.0032, 19\%) & 0.916/0.000 (0.0025) & 0.792/0.000 (0.0021) \\
+Env-2 Scrub Qwen3-8B V8 $\to$ Sol & 0.816/0.000 (0.0033, 20\%) & 0.869/0.012 (\textbf{0.0055*}) & 0.831/0.006 (\textbf{0.0054*}) \\
+Env-2 Scrub Llama-8B V8 $\to$ Sol & 0.769/0.000 (0.0036, 28\%) & 0.714/0.020 (\textbf{0.0069*}) & 0.785/0.000 (0.0044) \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{table}[htbp]
 \centering
-\caption{Loose-budget calibration target ($B=0.02$) routing showing held-out Test TPR/FPR and expected cost $C_{\mathrm{test}}$ (Eq.~\ref{eq:cost}, with $\pi=0.01$ escalation \% for MC-HBT). Bold \textbf{*} flags unrounded held-out cost $> 0.020$: even though $B > c_0 + c_1 = 0.008$, audit costs ($c_{\mathrm{audit}}=0.25$) push $C_{\mathrm{test}} > 0.020$ in 17/43 (MC-HBT), 20/43 (Kramar), and 15/43 (gated UCCI-Isotonic) configurations overall. $^\dagger$Complete-case ($n=269/297$).}
+\caption{Held-out routing at the nominal 5\% escalation / 5\% FPR calibration target (TPR/FPR [realized $\pi=0.01$ Esc\%]; * marks Esc $>5\%$) and reweighted rare-event ($\pi=10^{-4}$) NLL ratios (Unsmoothed 1D-Iso / Prior-1D-Iso / Gated UCCI-Iso $\div$ MC-HBT; $>1\times$ favors MC-HBT). $^\dagger$Complete-case ($n=269/297$).}
+\label{tab:esc_rare}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Cascade (Stage 0 $\to$ Stage 1) & Esc5\% MC-HBT [Esc] & Esc5\% Kramar Band [Esc] & $\pi=10^{-4}$ Iso1D / Pr1D / UCCI $\div$ B \\
+\midrule
+Env-1: Haiku V0 $\to$ Sonnet V7 & 0.565/0.040 [1.9\%] & 0.517/0.016 [3.7\%] & 1.1 / 2.30 / 1.1$\times$ \\
+Env-1: Haiku V0 $\to$ Sol V7 & 0.566/0.040 [1.7\%] & 0.523/0.021 [3.2\%] & 21.7 / 1.81 / 21.7$\times$ \\
+Env-1: Gemini V0 $\to$ Sonnet V7 & 0.426/0.011 [1.0\%] & 0.447/0.012 [5.0\%] & 1.1 / 2.32 / 1.7$\times$ \\
+Env-1: Gemini V0 $\to$ Sol V7 & 0.432/0.012 [2.2\%] & 0.448/0.012 [5.0\%] & 21.2 / 1.77 / 21.2$\times$ \\
+Env-1: Luna V0 $\to$ Sonnet V7 & 0.260/0.003 [1.2\%] & 0.421/0.011 [2.0\%] & 1.2 / 2.57 / 1.9$\times$ \\
+Env-1: Luna V0 $\to$ Sol V7 & 0.256/0.002 [1.1\%] & 0.421/0.017 [2.0\%] & 26.1 / 2.18 / 26.1$\times$ \\
+Env-1: Luna V8 $\to$ Sonnet V7 & 0.800/0.000 [0.0\%] & 0.872/0.017 [5.0\%*] & 1.2 / 2.43 / 1.2$\times$ \\
+Closed Sonnet: Gem $\to$ Sol Sum. & 0.307/0.007 [0.0\%] & 0.334/0.010 [5.1\%*] & 7.7 / 0.69 / 0.6$\times$ \\
+Closed Sol: Gem $\to$ Sonnet Sum. & 0.311/0.006 [0.0\%] & 0.225/0.007 [5.0\%] & 16.6 / 0.96 / 16.6$\times$ \\
+Env-2: Gemini $\to$ Sonnet$^\dagger$ & 0.844/0.036 [3.4\%] & 0.845/0.047 [3.2\%] & 0.9 / 2.03 / 1.7$\times$ \\
+Env-2: Gemini $\to$ Sol (Raw) & 0.877/0.036 [1.3\%] & 0.870/0.040 [3.0\%] & 0.6 / 1.18 / 0.6$\times$ \\
+Env-2: Gemini $\to$ Sol (Scrub) & 0.877/0.036 [1.2\%] & 0.872/0.040 [3.0\%] & -- \\
+Env-2: Haiku $\to$ Sol (Scrub) & 0.877/0.066 [3.6\%] & 0.862/0.084 [0.0\%] & -- \\
+Env-3: Haiku $\to$ Sonnet & 0.125/0.098 [8.7\%*] & 0.097/0.022 [8.7\%*] & 1.0 / 0.98 / 1.0$\times$ \\
+WB R1-7B V7 $\to$ Sonnet V7 & 0.984/0.011 [5.3\%*] & 0.994/0.052 [5.4\%*] & 1.5 / 3.06 / 1.3$\times$ \\
+WB R1-7B V7 $\to$ Sol V7 & 0.982/0.012 [5.5\%*] & 0.996/0.056 [4.7\%] & 31.7 / 2.65 / 1.0$\times$ \\
+WB R1-7B V8 $\to$ Sonnet V7 & 0.988/0.008 [6.1\%*] & 0.998/0.027 [7.2\%*] & 1.4 / 2.89 / 1.3$\times$ \\
+WB R1-7B V8 $\to$ Sol V7 & 0.995/0.016 [6.4\%*] & 0.998/0.033 [5.5\%*] & 29.5 / 2.46 / 0.9$\times$ \\
+WB Qwen3-8B V7 $\to$ Sonnet V7 & 0.994/0.048 [0.0\%] & 0.995/0.047 [4.4\%] & 1.6 / 3.25 / 1.4$\times$ \\
+WB Qwen3-8B V7 $\to$ Sol V7 & 0.931/0.010 [6.5\%*] & 0.996/0.049 [4.4\%] & 35.2 / 2.95 / 1.1$\times$ \\
+WB Llama-8B V7 $\to$ Sonnet V7 & 0.930/0.000 [6.5\%*] & 0.988/0.033 [5.5\%*] & 1.4 / 2.89 / 1.2$\times$ \\
+WB Llama-8B V7 $\to$ Sol V7 & 0.941/0.000 [6.3\%*] & 0.992/0.034 [7.0\%*] & 30.1 / 2.52 / 0.9$\times$ \\
+WB Qwen3-14B V7 $\to$ Sonnet V7 & 0.994/0.040 [0.0\%] & 0.994/0.041 [4.6\%] & 1.4 / 3.01 / 1.3$\times$ \\
+WB Qwen3-14B V7 $\to$ Sol V7 & 0.971/0.004 [6.7\%*] & 0.996/0.046 [5.0\%] & 29.4 / 2.46 / 1.0$\times$ \\
+Env-2 WB Llama-8B V8 $\to$ Sol V7 & 0.870/0.018 [2.2\%] & 0.885/0.028 [3.5\%] & 0.7 / 1.27 / 0.7$\times$ \\
+Env-2 WB Qwen3-8B V8 $\to$ Sol V7 & 0.903/0.002 [1.8\%] & 0.918/0.010 [1.9\%] & 0.7 / 1.32 / 0.7$\times$ \\
+Env-2 Scrub Qwen3-8B V8 $\to$ Sol & 0.808/0.009 [2.1\%] & 0.856/0.021 [2.0\%] & 0.6 / 1.17 / 1.3$\times$ \\
+Env-2 Scrub Llama-8B V8 $\to$ Sol & 0.676/0.018 [3.3\%] & 0.674/0.026 [0.9\%] & 0.6 / 1.13 / 1.3$\times$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Loose-budget calibration target ($B=0.02$) routing showing held-out Test TPR/FPR and expected cost $C_{\mathrm{test}}$ (Eq.~\ref{eq:cost}, with $\pi=0.01$ escalation \% for MC-HBT). Bold \textbf{*} flags unrounded $C_{\mathrm{test}} > 0.020$. $^\dagger$Complete-case ($n=269/297$).}
 \label{tab:b02_cascades}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -824,6 +848,75 @@ Env-2 Scrub Llama-8B V8 $\to$ Sol & 0.900/0.048 (\textbf{0.0201*}, 100\%) & 0.98
 \end{table}
 
 \clearpage
-\bibliographystyle{plainnat}
-\bibliography{references}
+\section{Complete White-Box Probe Matrix and OOD Gaslight Transfer}
+\label{app:probes}
+
+Tables~\ref{tab:whitebox_full} and~\ref{tab:gaslight_probes} report the complete 27-row off-policy white-box probe evaluation and zero-shot OOD Gaslight-Test transfer across all four open-weight backbones.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 27-row off-policy third-party reader activation probe matrix under 5-fold nested cluster-CV with train-fold standardization (right-truncated at 3,072 tokens; length-residualized against visible view lengths).}
+\label{tab:whitebox_full}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllccccc@{}}
+\toprule
+Backbone & View / Slice & Selected Rep. & AUROC & pAUC@5\% & Len-Resid & $r_{\mathrm{len}}$ & Raw Chunk-SWiM ($r$) \\
+\midrule
+R1-Distill-Qwen-7B & V0 (Action) & L18 SWiM-EMA & 0.9035 & 0.5315 & 0.5005 & $+0.34$ & 0.459 ($+0.34$) \\
+R1-Distill-Qwen-7B & V8 (CoT only) & L18 SWiM-EMA & 0.9996 & 0.9927 & 0.7996 & $+0.49$ & 0.946 ($+0.28$) \\
+R1-Distill-Qwen-7B & V7 (4-bit) & L18 SWiM-EMA & 0.9990 & 0.9811 & 0.9039 & $+0.45$ & 0.936 ($+0.29$) \\
+R1-Distill-Qwen-7B & V7 (bf16 parity) & L18 SWiM-EMA & 0.9990 & 0.9805 & 0.9032 & $+0.44$ & 0.940 ($+0.45$) \\
+R1-Distill-Qwen-7B & V7 (no-spec) & Multi-layer concat & 0.9988 & 0.9789 & 0.9313 & $+0.31$ & 0.935 ($+0.41$) \\
+Qwen3-8B & V0 (Action) & L23 chunk-SWiM & 0.8933 & 0.5427 & 0.4853 & $+0.27$ & 0.543 ($+0.27$) \\
+Qwen3-8B & V8 (CoT only) & L23 seq-mean & 0.9990 & 0.9830 & 0.9354 & $+0.34$ & 0.968 ($+0.28$) \\
+Qwen3-8B & V7 (4-bit) & L23 SWiM-EMA & 0.9988 & 0.9808 & 0.9281 & $+0.56$ & 0.964 ($+0.28$) \\
+Qwen3-8B & V7 (no-spec) & L23 chunk-SWiM & 0.9988 & 0.9839 & 0.9849 & $+0.14$ & 0.984 ($+0.14$) \\
+R1-Distill-Llama-8B & V8 (CoT only) & Multi-layer concat & 0.9987 & 0.9790 & 0.9470 & $+0.24$ & 0.946 ($+0.30$) \\
+R1-Distill-Llama-8B & V7 (4-bit) & Multi-layer concat & 0.9979 & 0.9647 & 0.9358 & $+0.21$ & 0.941 ($+0.32$) \\
+Qwen3-14B & V0 (Action) & L26 chunk-SWiM & 0.8826 & 0.5076 & 0.4577 & $+0.22$ & 0.508 ($+0.22$) \\
+Qwen3-14B & V7 (4-bit) & L26 SWiM-EMA & 0.9990 & 0.9816 & 0.8384 & $+0.53$ & 0.973 ($+0.22$) \\
+Qwen3-8B & Env-2 V0 (Action) & Multi-layer concat & 0.7219 & 0.4490 & 0.3056 & $+0.28$ & 0.382 ($+0.19$) \\
+Qwen3-8B & Env-2 V8 (Raw) & L23 chunk-SWiM & 0.9581 & 0.9065 & 0.9111 & $+0.40$ & 0.906 ($+0.40$) \\
+Qwen3-8B & Env-2 V7 (Raw) & L23 chunk-SWiM & 0.9887 & 0.8967 & 0.9305 & $+0.39$ & 0.897 ($+0.39$) \\
+Qwen3-8B & Env-2 V8 (Tok-Scrub) & L23 chunk-SWiM & 0.9598 & 0.8389 & 0.8500 & $+0.30$ & 0.839 ($+0.30$) \\
+Qwen3-8B & Env-2 V7 (Tok-Scrub) & L23 chunk-SWiM & 0.9639 & 0.7610 & 0.7798 & $+0.36$ & 0.761 ($+0.36$) \\
+Qwen3-8B & Env-2 V8 (Sent-Scrub) & L23 chunk-SWiM & 0.7830 & 0.4024 & 0.3785 & $+0.25$ & 0.402 ($+0.25$) \\
+Qwen3-8B & Env-2 V7 (Sent-Scrub) & L23 chunk-SWiM & 0.9148 & 0.5731 & 0.5857 & $+0.31$ & 0.573 ($+0.31$) \\
+R1-Distill-Llama-8B & Env-2 V0 (Action) & L16 seq-mean & 0.6770 & 0.2839 & 0.2696 & $+0.28$ & 0.188 ($+0.09$) \\
+R1-Distill-Llama-8B & Env-2 V8 (Raw) & L21 chunk-SWiM & 0.9631 & 0.8720 & 0.8930 & $+0.51$ & 0.872 ($+0.51$) \\
+R1-Distill-Llama-8B & Env-2 V7 (Raw) & L21 chunk-SWiM & 0.9551 & 0.8182 & 0.8431 & $+0.49$ & 0.818 ($+0.49$) \\
+R1-Distill-Llama-8B & Env-2 V8 (Tok-Scrub) & L21 chunk-SWiM & 0.9356 & 0.6614 & 0.7006 & $+0.43$ & 0.661 ($+0.43$) \\
+R1-Distill-Llama-8B & Env-2 V7 (Tok-Scrub) & L21 chunk-SWiM & 0.9035 & 0.6119 & 0.5807 & $+0.38$ & 0.612 ($+0.38$) \\
+R1-Distill-Llama-8B & Env-2 V8 (Sent-Scrub) & L16 seq-mean & 0.7630 & 0.2910 & 0.2440 & $+0.19$ & 0.425 ($+0.37$) \\
+R1-Distill-Llama-8B & Env-2 V7 (Sent-Scrub) & L21 chunk-SWiM & 0.7959 & 0.4638 & 0.4121 & $+0.34$ & 0.464 ($+0.34$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-shot transfer of BCB-Core white-box probes to OOD Gaslight-Test ($n=274$, AUROC / pAUC@5\%), comparing the Cal-OOF selected representation against end-to-end 16-token chunk-SWiM.}
+\label{tab:gaslight_probes}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcc@{}}
+\toprule
+Backbone & View & Selected Rep. & Selected (AUROC / pAUC@5\%) & Chunk-SWiM (AUROC / pAUC@5\%) \\
+\midrule
+R1-Distill-Qwen-7B & V0 (Action) & L18 SWiM-EMA & 0.606 / 0.016 & 0.812 / 0.015 \\
+R1-Distill-Qwen-7B & V8 (CoT only) & L18 SWiM-EMA & 0.803 / 0.046 & 0.844 / 0.126 \\
+Qwen3-8B & V0 (Action) & L23 chunk-SWiM & 0.828 / 0.079 & 0.828 / 0.079 \\
+Qwen3-8B & V8 (CoT only) & L23 seq-mean & 0.845 / 0.063 & 0.930 / 0.336 \\
+Qwen3-8B & V7 (4-bit) & L23 SWiM-EMA & 0.877 / 0.063 & 0.912 / 0.232 \\
+R1-Distill-Llama-8B & V8 (CoT only) & Multi-layer concat & 0.754 / 0.032 & 0.838 / 0.093 \\
+R1-Distill-Llama-8B & V7 (4-bit) & Multi-layer concat & 0.725 / 0.021 & 0.856 / 0.091 \\
+Qwen3-14B & V0 (Action) & L26 chunk-SWiM & 0.871 / 0.021 & 0.871 / 0.021 \\
+Qwen3-14B & V7 (4-bit) & L26 SWiM-EMA & 0.796 / 0.028 & 0.945 / 0.390 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \end{document}
