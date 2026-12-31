@@ -24,11 +24,11 @@ This repository accompanies the December 2026 preprint manuscript and provides t
 ## Artifact-to-Table Map
 
 - **Tables 1--3:** `results/arxiv_v1_stats_and_supplements.json` (`table1_env1_open_test`, `table2_env1_closed`, `table2d_env2_open_test`, `table2d_env2_scrub_test`, `table2c_env3_open_test`) and `results/phase3_env1_tautology_audit.json`.
-- **Tables 4 & 9 (all 43 cascades / 38 primary sweeps):** `results/all_43_cascades_summary.csv`, `results/all_43_cascades_summary.json`, and individual `results/phase3_*.json` files.
+- **Tables 4, 9, & 10 (all 43 cascades / 38 primary sweeps):** `results/all_43_cascades_summary.csv`, `results/all_43_cascades_summary.json`, and individual `results/phase3_*.json` files.
 - **Table 5 (forced prefix transplants):** `results/module4_faithfulness/`, `results/module4_v44/`, and `results/audit-20261230/mod4/`.
 - **Tables 6--7 (API provenance & cohort accounting):** `results/arxiv_v1_stats_and_supplements.json` (`exact_table8_call_counts`) and `data/frozen/` split manifests.
 - **Table 8 (4-chain float64 NUTS diagnostics):** Six `results/*_NUTS_v3.json` files and `results/smoke/numpyro_nuts_v43_verify.json`.
-- **Table 10 (white-box probes & OOD Gaslight):** `results/stack_b_probes_v43/`, `results/stack_b_v44/`, `results/audit-20261230/probes/`, and `results/audit-20261230/onpolicy/` (aligned EMA files in `audit-20261230/probes/` supersede earlier unaligned `v43` variants).
+- **Table 11 (white-box probes & OOD Gaslight):** `results/stack_b_probes_v43/`, `results/stack_b_v44/`, `results/audit-20261230/probes/`, and `results/audit-20261230/onpolicy/` (aligned EMA files in `audit-20261230/probes/` supersede earlier unaligned `v43` variants).
 
 ## Quickstart & Verification
 
