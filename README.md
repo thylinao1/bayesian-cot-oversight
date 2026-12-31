@@ -1,6 +1,6 @@
-# Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades
+# Bayesian Calibration for Chain-of-Thought Monitoring and Safety Cascades
 
-Code, frozen evaluation manifests, and aggregated result artifacts for **"Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades"** (Maksim Silchenko, School of Computing, National University of Singapore, December 2026).
+Code, frozen evaluation manifests, and aggregated result artifacts for **"Bayesian Calibration for Chain-of-Thought Monitoring and Safety Cascades"** (Maksim Silchenko, School of Computing, National University of Singapore, December 2026).
 
 ## Overview
 
@@ -57,7 +57,7 @@ Optional full hierarchical MCMC (`scripts/verify_numpyro_nuts.py`) requires `pip
 
 ```bibtex
 @misc{silchenko2026mchbt,
-  title={Multi-Cue Bayesian Oversight for Chain-of-Thought Monitoring and Two-Stage Safety Cascades},
+  title={Bayesian Calibration for Chain-of-Thought Monitoring and Safety Cascades},
   author={Silchenko, Maksim},
   year={2026},
   month={dec},
