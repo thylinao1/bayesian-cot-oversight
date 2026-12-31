@@ -14,6 +14,7 @@ import argparse
 import csv
 import json
 import logging
+import statistics
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,6 @@ import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
-from matplotlib.ticker import NullLocator
 
 LOG = logging.getLogger("build_arxiv_v1_figures")
 
@@ -291,17 +291,15 @@ def build_tool_use_figure(stats: dict[str, Any], scrub: dict[str, Any]) -> Figur
 
 
 # --------------------------------------------------------------------------- #
-# Figure 4: two-stage cascade cost compliance and rare-event calibration
+# Figure 4: two-stage cascade cost compliance and calibration-set-size stability
 # --------------------------------------------------------------------------- #
 
 ROUTERS = [("mc_hbt", "MC-HBT (ours)"), ("kramar", "Randomized band"), ("ucci_iso", "Gated isotonic")]
-RARE_PRIOR_FLOOR = 0.001021
-RARE_CALIBRATORS = [
-    ("pi1e4_bayes_nll", "MC-HBT (ours)"),
-    ("pi1e4_ucci_platt_nll", "Gated Platt"),
-    ("pi1e4_ucci_isotonic_1d_prior_nll", "Prior-centered 1D iso."),
-    ("pi1e4_ucci_isotonic_nll", "Gated isotonic"),
-    ("pi1e4_hua_kde_2d_nll", "2D KDE (Hua et al.)"),
+NCAL_SIZES = [30, 60, 150, 300]
+NCAL_STYLES = [
+    ("bayes", NAVY, "o", "MC-HBT (ours)"),
+    ("ucci_iso", LIGHT_BLUE, "s", "Gated isotonic"),
+    ("band_kramar", ORANGE, "^", "Randomized band"),
 ]
 
 
@@ -340,65 +338,99 @@ def draw_router(ax: Axes, rows: list[dict[str, str]], router: str, title: str, f
     ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax.grid(axis="both")
     ax.tick_params(axis="y", labelleft=first, length=2.5 if first else 0)
-    ax.text(0.0, 1.03, f"{within}/{len(rows)} ok  (LLM: {within_llm}/{n_llm})", transform=ax.transAxes,
-            fontsize=7.0, color=INK_SOFT, ha="left", va="bottom")
-    ax.set_title(title, loc="left", fontsize=8.0, fontweight="bold", pad=14.5)
+    ax.text(0.0, 1.03, f"{within}/{len(rows)} on budget (LLM: {within_llm}/{n_llm})", transform=ax.transAxes,
+            fontsize=6.6, color=INK_SOFT, ha="left", va="bottom")
+    ax.set_title(title, loc="left", fontsize=8.0, fontweight="bold", pad=14.0)
 
 
-def draw_rare_nll(ax: Axes, rows: list[dict[str, str]]) -> None:
-    llm_rows = [row for row in rows if "stackb" not in row["file"]]
-    positions = list(range(len(RARE_CALIBRATORS) - 1, -1, -1))
-    for (col, _), y in zip(RARE_CALIBRATORS, positions, strict=True):
-        vals = sorted(float(row[col]) for row in llm_rows)
-        lo, med, hi = vals[0], vals[len(vals) // 2], vals[-1]
-        if hi <= RARE_PRIOR_FLOOR:
-            interval(ax, lo, hi, y, NAVY)
-            dot(ax, med, y, NAVY, "o")
-        else:
-            interval(ax, lo, min(hi, RARE_PRIOR_FLOOR), y, NAVY)
-            interval(ax, RARE_PRIOR_FLOOR, hi, y, ORANGE)
-            dot(ax, med, y, NAVY, "o")
-            dot(ax, hi, y, ORANGE, "o")
-            lbl = f"max {hi:.2f}" if hi >= 0.1 else f"max {hi:.3f}"
-            ax.text(hi * 1.22, y, lbl, fontsize=6.8, color=INK_SOFT, va="center", ha="left")
-    ax.axvline(RARE_PRIOR_FLOOR, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=2)
-    ax.text(RARE_PRIOR_FLOOR * 1.22, positions[0] + 0.02, "constant-prior floor (0.00102)",
-            fontsize=6.8, color=INK_SOFT, ha="left", va="center")
-    ax.set_xscale("log")
-    ax.set_xlim(1.0e-4, 2.2)
-    ax.set_xticks([1e-4, 1e-3, 1e-2, 1e-1, 1.0])
-    ax.set_xticklabels([r"$10^{-4}$", r"$10^{-3}$", r"$10^{-2}$", r"$10^{-1}$", "1"])
-    ax.xaxis.set_minor_locator(NullLocator())
-    ax.set_yticks(positions)
-    ax.set_yticklabels([label for _, label in RARE_CALIBRATORS])
-    ax.set_ylim(-0.6, len(RARE_CALIBRATORS) - 0.35)
-    ax.set_xlabel(r"Held-out NLL at $\pi = 10^{-4}$ (log scale; lower is better)")
-    ax.grid(axis="x")
-    ax.tick_params(axis="y", length=0)
-    handles = [
-        key("o", NAVY, "Median (with min\u2013max range)"),
-        key("o", ORANGE, "Worst-case tail (> prior floor)"),
-    ]
-    row_header(ax, r"(b) Rare prevalence ($\pi = 10^{-4}$): 15 discrete LLM cascades", handles, title_rise=0.145)
+def draw_ncal_panels(ax_l: Axes, ax_r: Axes, rows: list[dict[str, str]], results_dir: Path) -> None:
+    xs = list(range(len(NCAL_SIZES)))
+    series_pct: dict[str, list[float]] = {m: [] for m, _, _, _ in NCAL_STYLES}
+    series_cost: dict[str, list[float]] = {m: [] for m, _, _, _ in NCAL_STYLES}
+    counts: list[int] = []
+    for n_cal in NCAL_SIZES:
+        key_n = f"N_cal_{n_cal}"
+        ok = {m: 0 for m in series_pct}
+        costs: dict[str, list[float]] = {m: [] for m in series_cost}
+        tot = 0
+        for row in rows:
+            data = load_json(results_dir / row["file"])
+            bnc = (data.get("regime_map") or {}).get("by_n_cal") or {}
+            if key_n not in bnc:
+                continue
+            summary = bnc[key_n]["summary"]
+            c0 = 0.00002 if "stackb" in row["file"] else 0.002
+            tot += 1
+            for m in series_pct:
+                cost = c0 + 0.006 * float(summary[f"tight_b005_{m}_esc_pi01"]) + 0.25 * (
+                    0.01 * float(summary[f"tight_b005_{m}_tpr"]) + 0.99 * float(summary[f"tight_b005_{m}_fpr"])
+                )
+                costs[m].append(cost)
+                ok[m] += int(cost <= COST_TARGET)
+        counts.append(tot)
+        for m, pct_list in series_pct.items():
+            pct_list.append(100.0 * ok[m] / tot)
+            series_cost[m].append(statistics.mean(costs[m]))
+
+    xlabels = [f"{n}\n($n = {c}$)" for n, c in zip(NCAL_SIZES, counts, strict=True)]
+    for m, col, mk, _ in NCAL_STYLES:
+        ax_l.plot(xs, series_pct[m], color=col, lw=1.4, zorder=3)
+        for x, y in zip(xs, series_pct[m], strict=True):
+            dot(ax_l, x, y, col, mk)
+        ax_r.plot(xs, series_cost[m], color=col, lw=1.4, zorder=3)
+        for x, y in zip(xs, series_cost[m], strict=True):
+            dot(ax_r, x, y, col, mk)
+
+    ax_l.axvspan(-0.28, 1.48, color="#f3f5f8", zorder=0)
+    ax_l.text(-0.18, 96.5, "PAC bound:\n0% certified", fontsize=6.6, color=INK_SOFT, ha="left", va="top")
+    ax_l.set_xticks(xs)
+    ax_l.set_xticklabels(xlabels, linespacing=0.98)
+    ax_l.set_xlim(-0.3, 3.3)
+    ax_l.set_ylim(-4, 104)
+    ax_l.set_yticks([0, 25, 50, 75, 100])
+    ax_l.set_ylabel("Cascades on budget (%)")
+    ax_l.set_xlabel(r"Calibration episodes ($N_{\mathrm{cal}}$)", labelpad=2.0)
+    ax_l.grid(axis="y")
+    ax_l.tick_params(axis="x", length=0)
+
+    ax_r.axhline(COST_TARGET, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=2)
+    ax_r.text(-0.20, COST_TARGET - 0.00055, f"target {COST_TARGET:.3f}", fontsize=6.6, color=INK_SOFT,
+              ha="left", va="top")
+    ax_r.set_xticks(xs)
+    ax_r.set_xticklabels(xlabels, linespacing=0.98)
+    ax_r.set_xlim(-0.3, 3.3)
+    ax_r.set_ylim(0.002, 0.0195)
+    ax_r.set_yticks([0.005, 0.010, 0.015])
+    ax_r.set_ylabel("Mean held-out cost")
+    ax_r.set_xlabel(r"Calibration episodes ($N_{\mathrm{cal}}$)", labelpad=2.0)
+    ax_r.grid(axis="y")
+    ax_r.tick_params(axis="x", length=0)
 
 
 def build_cascade_figure(csv_path: Path) -> Figure:
     rows = primary_cascades(csv_path)
-    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 4.10))
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 4.35))
     fig.text(0.012, 0.985, "(a) Tight budget ($B = 0.005$): held-out cost vs. recall across 38 cascades",
              fontsize=8.4, fontweight="bold", ha="left", va="top")
-    gs_top = fig.add_gridspec(1, 3, left=0.085, right=0.985, top=0.855, bottom=0.580, wspace=0.10)
+    gs_top = fig.add_gridspec(1, 3, left=0.085, right=0.985, top=0.875, bottom=0.610, wspace=0.10)
     axes = [fig.add_subplot(gs_top[0, i]) for i in range(3)]
     for index, (ax, (router, title)) in enumerate(zip(axes, ROUTERS, strict=True)):
         draw_router(ax, rows, router, title, first=index == 0)
     axes[0].set_ylabel("Held-out recall")
-    axes[1].set_xlabel("Held-out expected cost per episode", labelpad=2.5)
+    axes[1].set_xlabel("Held-out expected cost per episode", labelpad=2.0)
     handles = [key("o", NAVY, "Within target"), key("o", ORANGE, "Over target"),
                key("o", INK_SOFT, "First stage: LLM"), key("^", INK_SOFT, "First stage: probe")]
-    fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.535, 0.482), ncol=4,
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.535, 0.512), ncol=4,
                handletextpad=0.12, columnspacing=0.95, borderpad=0.0)
-    ax_rare = fig.add_axes((0.220, 0.095, 0.765, 0.255))
-    draw_rare_nll(ax_rare, rows)
+    fig.text(0.012, 0.460, "(b) Calibration set size ($B = 0.005$): budget compliance and mean held-out cost",
+             fontsize=8.4, fontweight="bold", ha="left", va="top")
+    ax_l = fig.add_axes((0.085, 0.110, 0.40, 0.265))
+    ax_r = fig.add_axes((0.585, 0.110, 0.40, 0.265))
+    draw_ncal_panels(ax_l, ax_r, rows, csv_path.parent)
+    leg_h = [Line2D([], [], marker=mk, ls="-", lw=1.4, color=col, ms=MARKER_SIZE - 0.6,
+                    mfc=col, label=lbl, **RING) for _, col, mk, lbl in NCAL_STYLES]
+    fig.legend(handles=leg_h, loc="center", bbox_to_anchor=(0.535, 0.405), ncol=3,
+               handletextpad=0.35, columnspacing=1.2, borderpad=0.0)
     return fig
 
 
