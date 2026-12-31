@@ -146,8 +146,8 @@ Existing evaluations can mislead on both questions, for three reasons. First, si
 This paper addresses both questions in one oversight pipeline: measuring what low-false-positive signal survives shortcut controls and shift across access tiers, then calibrating noisy monitor scores into budget-safe cascades (Figure~\ref{fig:setup}). Our contributions are threefold:
 \begin{itemize}
     \item \textbf{A shortcut-audited evaluation across four oversight access tiers.} Across coding sabotage, tool use, and cue reliance, we test five commercial monitors and four open-weight activation probes under action-only, closed-API summary, raw CoT, and internal-activation access, with surface-feature and prompt-echo controls (Sections~\ref{sec:res_coding}--\ref{sec:res_tool}, \ref{sec:res_probes}). Raw CoT raised detection for all five monitors in coding (with CoT-only beating action + CoT on all three cheap monitors, as in \citealt{arike2026information}), added less in tool use, and stayed below 0.24 in cue reliance. Access itself proved brittle: one closed API withheld summaries on 84.7\% of coding episodes even with detailed summaries requested, one monitor refused every exfiltration attack on a stress set, and probes matched strong monitors in distribution (0.965 to 0.993) but fell to at most 0.390 under shifted framing.
-    \item \textbf{MC-HBT, a joint Bayesian calibration and monotone routing framework.} LLM monitor scores pile up at 0 and 100 and show binormal tail likelihood-ratio reversals \citep{metz1999proper}. Unlike empirical threshold bands that pick cutoffs directly on validation points without a joint score model \citep{kramar2026building}, MC-HBT (Multi-Cue Hierarchical Bayesian Tobit) fits a heavy-tailed censored bivariate model to $(s_0, s_1)$, enforces two-stage monotonicity via coupled weighted-PAVA projection (preserving cross-stage consistency to $< 3.33 \times 10^{-16}$), solves exact $O(K_0)$ cost-optimal routing under arbitrary prevalence and cost ratios, and transfers empirical-Bayes priors across agents (Section~\ref{sec:method}).
-    \item \textbf{A regime map across 38 cascades and seven comparator families.} At a tight budget ($B = 0.005$), MC-HBT met held-out cost in 31 of 38 cascades, versus 18 for randomized bands and 26 for gated isotonic calibration (Section~\ref{sec:res_cascade}). Splitting by first-stage score type clarifies where each method belongs: on discrete LLM first-stage monitors (15 cascades), MC-HBT met the budget in 12 of 15 cases with higher mean recall (0.555 vs 0.511 and 0.518) at 22\% to 29\% lower mean cost (0.0043 vs 0.0061 and 0.0055), beat every baseline calibrator in at least 11 of 15 cases at $\pi = 10^{-4}$ without tail spikes, and cut new-agent ($N = 30$) test loss on 12 of 13 open-weight LLM cascades. On continuous probes (23 cascades), MC-HBT still led budget compliance (19 of 23 vs 12 and 17) while simpler empirical routers often achieved slightly higher recall.
+    \item \textbf{MC-HBT, a joint Bayesian calibration and monotone routing framework.} LLM monitor scores pile up at 0 and 100 and can reverse their likelihood ratio in the tails \citep{metz1999proper}. Unlike empirical threshold bands that pick cutoffs directly on validation points without a joint score model \citep{kramar2026building}, MC-HBT (Multi-Cue Hierarchical Bayesian Tobit) fits a heavy-tailed censored bivariate model to both stages, enforces two-stage monotonicity via coupled weighted-PAVA projection (keeping the two stages consistent to machine precision), solves exact cost-optimal routing under arbitrary prevalence and cost ratios, and transfers empirical-Bayes priors across agents (Section~\ref{sec:method}).
+    \item \textbf{A regime map across 38 two-stage cascades.} At a tight cost budget, MC-HBT kept held-out cost within target in 31 of 38 cascades, versus 18 for randomized bands and 26 for gated isotonic calibration (Section~\ref{sec:res_cascade}). Splitting by first-stage monitor explains where each method belongs: on discrete LLM first stages, MC-HBT met the budget in 12 of 15 cascades with higher recall at lower cost, avoided rare-event tail spikes across all 15, and improved calibration on new agents in 12 of 13 open-weight cases. On continuous activation probes, MC-HBT still led budget compliance (19 of 23), while simpler empirical routers often achieved slightly higher recall.
 \end{itemize}
 
 Code, frozen data manifests, and aggregated results for all 43 cascades and 27 probe configurations are available at \url{https://github.com/thylinao1/bayesian-cot-oversight}.
@@ -336,7 +336,7 @@ We evaluated 43 two-stage cascades: 38 primary configurations (15 with a discret
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_cascade_cost.pdf}
-\caption{MC-HBT cascade calibration across regimes. (a) Held-out expected cost against held-out recall for all 38 primary cascades at the tight target $B = 0.005$ (dashed line); circles use a discrete LLM monitor at the first stage, triangles use a continuous activation probe, and orange markers exceed the target. (b) Held-out negative log-likelihood on the 15 discrete LLM first-stage cascades reweighted to rare prevalence ($\pi = 10^{-4}$, log scale); diamonds mark medians, the dashed line is the constant-prior entropy (0.001021 nats), and orange points exceed that floor.}
+\caption{MC-HBT cascade calibration across regimes. (a) Held-out expected cost against held-out recall for all 38 primary cascades at the tight target $B = 0.005$ (dashed line); circles use a discrete LLM monitor at the first stage, triangles use a continuous activation probe, and orange markers exceed the target. (b) Held-out negative log-likelihood on the 15 discrete LLM first-stage cascades reweighted to rare prevalence ($\pi = 10^{-4}$, log scale); navy points mark medians with min--max range bars, the dashed line is the constant-prior entropy (0.001021 nats), and orange points mark worst-case tail errors above that floor.}
 \label{fig:cascade}
 \end{figure}
 
@@ -374,7 +374,7 @@ Deploying chain-of-thought monitoring requires knowing what detection signal sur
 
 \section*{Acknowledgments}
 
-This work was supported by a research compute grant from BlueDot Impact. Open-weight activation probe and prefix-transplant experiments ran on academic compute infrastructure at the National University of Singapore (School of Computing Compute Cluster and NUS Information Technology Vanda HPC), Google Colab, and Kaggle. Large language models were used in this project only as assistance, for code and for drafting.
+This work was supported by a research compute grant from BlueDot Impact. Open-weight activation probe and prefix-transplant experiments ran on academic compute infrastructure at the National University of Singapore (School of Computing Compute Cluster and NUS Information Technology Vanda HPC), Google Colab, and Kaggle. Large language models were used only as assistance for coding and drafting; the author verified all results and takes full responsibility for the work.
 
 {\small
 \setlength{\bibsep}{2.5pt}
@@ -657,18 +657,25 @@ and $\hat{D} = 1$ if $I = 1$ or $I = N$. Eigenvalues are floored at 0.05 before 
 
 \paragraph{Baseline details.} The gated isotonic and Platt baselines calibrate each score on five cluster-grouped folds. The gate compares a logistic fusion of the two scores with a one-score fallback, and was active in 23 of the 38 primary configurations at $\pi = 10^{-4}$. Probabilities are clipped to $[10^{-4}, 1 - 10^{-4}]$ and shifted to the deployment prevalence through the prior odds.
 
-\begin{algorithm}[H]
+\begin{algorithm}[htbp]
 \caption{MC-HBT projection and routing}
 \label{alg:route}
 \small
-\textbf{Input:} class probabilities $\bar{p}_0, \bar{p}_1$ over $K_0 \times K_1$ score bins (indexed from 0), prevalence $\pi$, costs $(c_0, c_1, c_{\mathrm{audit}})$, a weight $c_{\mathrm{FN}}$ on a missed attack (1 in all experiments), and a budget $B$ or an escalation target.
-\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=3pt,parsep=0pt]
-\item Compute the first-stage weights $w(b_0) = \pi\bar{p}_1(b_0) + (1-\pi)\bar{p}_0(b_0)$ and attack probabilities $q(b_0) = \pi\bar{p}_1(b_0)/w(b_0)$, with $q(b_0) = 0$ where $w(b_0) = 0$.
-\item Project $\hat{q} \leftarrow \mathrm{PAVA}(q, w)$ so that $0 \le \hat{q}(0) \le \dots \le \hat{q}(K_0-1) \le 1$. Set the monotone marginals $\tilde{p}_1(b_0) \propto w(b_0)\,\hat{q}(b_0)$ and $\tilde{p}_0(b_0) \propto w(b_0)\,(1-\hat{q}(b_0))$.
-\item For each $b_0$ with positive mass, form the joint weights $w_1(b_0, b_1) = \pi\tilde{p}_1(b_0)\,\bar{p}_1(b_1 \mid b_0) + (1-\pi)\tilde{p}_0(b_0)\,\bar{p}_0(b_1 \mid b_0)$ and the conditional attack probability $q_1(b_1 \mid b_0)$. Project $\hat{q}_1(\cdot \mid b_0) \leftarrow \mathrm{PAVA}(q_1(\cdot \mid b_0), w_1(b_0, \cdot))$, and rebuild $\tilde{p}_1(b_0, b_1) = w_1\hat{q}_1/\pi$ and $\tilde{p}_0(b_0, b_1) = w_1(1-\hat{q}_1)/(1-\pi)$.
-\item \emph{Budget routing.} For each of 262 multipliers $\nu$ (0; 260 log-spaced values from $10^{-9}s$ to $\max(200s,\ 10^{2}/c_{\mathrm{audit}})$; and $10^{6}/c_{\mathrm{audit}}$, with $s = c_{\mathrm{FN}}\pi/c_{\mathrm{audit}}$), set the second-stage decisions in $O(K_0K_1)$ time and find the optimal thresholds $0 \le t_{\mathrm{lo}} \le t_{\mathrm{hi}} \le K_0$ in $O(K_0)$ time with prefix sums. Take the lower convex hull of the resulting policies and mix the two adjacent policies that bracket $B$.
-\item \emph{Escalation routing (approximate).} Enumerate threshold pairs over a finite set of second-stage cutoffs and multipliers, screen them with a false-positive filter and capped Pareto frontiers (36 lower and 48 upper), and mix the retained policies so that the posterior means of the escalation rate and of the false-positive rate stay within the escalation target and $\alpha_{\mathrm{FPR}}$. In the chance-constrained variant the limit on the false-positive rate is $Q_{1-\delta}[\mathrm{FPR}] \le \alpha_{\mathrm{FPR}}$, where $Q_{1-\delta}$ is the posterior $(1-\delta)$ quantile.
+\raggedright
+\vspace{2pt}
+\textbf{Input:} class probabilities $\bar{p}_0, \bar{p}_1$ over $K_0 \times K_1$ score bins (indexed from 0), prevalence $\pi$, costs $(c_0, c_1, c_{\mathrm{audit}})$, missed-attack weight $c_{\mathrm{FN}} = 1$, and a budget $B$ or escalation target.
+\begin{enumerate}[leftmargin=1.6em,itemsep=4.5pt,topsep=5pt,parsep=1pt]
+\item \emph{First-stage weights.} Compute $w(b_0) = \pi\bar{p}_1(b_0) + (1-\pi)\bar{p}_0(b_0)$ and $q(b_0) = \pi\bar{p}_1(b_0)/w(b_0)$, setting $q(b_0) = 0$ where $w(b_0) = 0$.
+\item \emph{First-stage projection.} Project $\hat{q} \leftarrow \mathrm{PAVA}(q, w)$ so that $0 \le \hat{q}(0) \le \dots \le \hat{q}(K_0-1) \le 1$, and form the monotone marginals $\tilde{p}_1(b_0) \propto w(b_0)\,\hat{q}(b_0)$ and $\tilde{p}_0(b_0) \propto w(b_0)\,(1-\hat{q}(b_0))$.
+\item \emph{Conditional second-stage projection.} For each $b_0$ with positive mass:
+    \begin{itemize}[leftmargin=1.2em,itemsep=1.5pt,topsep=2pt]
+        \item form joint weights $w_1(b_0, b_1) = \pi\tilde{p}_1(b_0)\,\bar{p}_1(b_1 \mid b_0) + (1-\pi)\tilde{p}_0(b_0)\,\bar{p}_0(b_1 \mid b_0)$ and conditional probabilities $q_1(b_1 \mid b_0)$;
+        \item project $\hat{q}_1(\cdot \mid b_0) \leftarrow \mathrm{PAVA}\bigl(q_1(\cdot \mid b_0),\, w_1(b_0, \cdot)\bigr)$, and rebuild $\tilde{p}_1(b_0, b_1) = w_1\hat{q}_1/\pi$ and $\tilde{p}_0(b_0, b_1) = w_1(1-\hat{q}_1)/(1-\pi)$.
+    \end{itemize}
+\item \emph{Budget routing.} Sweep 262 multipliers $\nu$ ($0$; 260 log-spaced values from $10^{-9}s$ to $\max(200s, 10^2/c_{\mathrm{audit}})$; and $10^6/c_{\mathrm{audit}}$, with $s = c_{\mathrm{FN}}\pi/c_{\mathrm{audit}}$). At each $\nu$, set second-stage decisions in $O(K_0K_1)$ time and find optimal thresholds $0 \le t_{\mathrm{lo}} \le t_{\mathrm{hi}} \le K_0$ in $O(K_0)$ time via prefix sums. Take the lower convex hull of the resulting policies and mix the two adjacent vertices that bracket $B$.
+\item \emph{Escalation routing (approximate).} Enumerate threshold pairs over finite second-stage cutoffs and multipliers, screen with an FPR filter and capped Pareto frontiers (36 lower, 48 upper), and mix retained policies so posterior mean escalation and FPR stay within the targets (or $Q_{1-\delta}[\mathrm{FPR}] \le \alpha_{\mathrm{FPR}}$ in the chance-constrained variant).
 \end{enumerate}
+\vspace{2pt}
 \end{algorithm}
 
 \section{Monitor prompts}

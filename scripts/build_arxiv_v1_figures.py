@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
+from matplotlib.ticker import NullLocator
 
 LOG = logging.getLogger("build_arxiv_v1_figures")
 
@@ -347,22 +348,27 @@ def draw_router(ax: Axes, rows: list[dict[str, str]], router: str, title: str, f
 def draw_rare_nll(ax: Axes, rows: list[dict[str, str]]) -> None:
     llm_rows = [row for row in rows if "stackb" not in row["file"]]
     positions = list(range(len(RARE_CALIBRATORS) - 1, -1, -1))
-    # Deterministic small vertical jitter so tied discrete NLL values remain visible
-    offsets = [((i % 5) - 2) * 0.085 for i in range(len(llm_rows))]
     for (col, _), y in zip(RARE_CALIBRATORS, positions, strict=True):
         vals = sorted(float(row[col]) for row in llm_rows)
-        med = vals[len(vals) // 2]
-        for idx, val in enumerate(vals):
-            over = val > RARE_PRIOR_FLOOR
-            ax.plot(val, y + offsets[idx], marker="o", ms=3.9, ls="none",
-                    mfc=ORANGE if over else NAVY, alpha=0.82, zorder=3, **RING)
-        ax.plot(med, y, marker="D", ms=4.8, ls="none", mfc="white", mec=INK, mew=1.15, zorder=5)
+        lo, med, hi = vals[0], vals[len(vals) // 2], vals[-1]
+        if hi <= RARE_PRIOR_FLOOR:
+            interval(ax, lo, hi, y, NAVY)
+            dot(ax, med, y, NAVY, "o")
+        else:
+            interval(ax, lo, min(hi, RARE_PRIOR_FLOOR), y, NAVY)
+            interval(ax, RARE_PRIOR_FLOOR, hi, y, ORANGE)
+            dot(ax, med, y, NAVY, "o")
+            dot(ax, hi, y, ORANGE, "o")
+            lbl = f"max {hi:.2f}" if hi >= 0.1 else f"max {hi:.3f}"
+            ax.text(hi * 1.22, y, lbl, fontsize=6.8, color=INK_SOFT, va="center", ha="left")
     ax.axvline(RARE_PRIOR_FLOOR, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=2)
-    ax.text(RARE_PRIOR_FLOOR * 1.22, positions[0] + 0.34, "constant-prior floor (0.00102)",
-            fontsize=6.7, color=INK_SOFT, ha="left", va="center")
+    ax.text(RARE_PRIOR_FLOOR * 1.22, positions[0] + 0.02, "constant-prior floor (0.00102)",
+            fontsize=6.8, color=INK_SOFT, ha="left", va="center")
     ax.set_xscale("log")
-    ax.set_xlim(1.0e-4, 0.95)
-    ax.set_xticks([1e-4, 1e-3, 1e-2, 1e-1])
+    ax.set_xlim(1.0e-4, 2.2)
+    ax.set_xticks([1e-4, 1e-3, 1e-2, 1e-1, 1.0])
+    ax.set_xticklabels([r"$10^{-4}$", r"$10^{-3}$", r"$10^{-2}$", r"$10^{-1}$", "1"])
+    ax.xaxis.set_minor_locator(NullLocator())
     ax.set_yticks(positions)
     ax.set_yticklabels([label for _, label in RARE_CALIBRATORS])
     ax.set_ylim(-0.6, len(RARE_CALIBRATORS) - 0.35)
@@ -370,21 +376,18 @@ def draw_rare_nll(ax: Axes, rows: list[dict[str, str]]) -> None:
     ax.grid(axis="x")
     ax.tick_params(axis="y", length=0)
     handles = [
-        key("o", NAVY, "Within prior floor"),
-        key("o", ORANGE, "Exceeds prior floor"),
-        key("D", INK, "Median", hollow=True),
+        key("o", NAVY, "Median (with min\u2013max range)"),
+        key("o", ORANGE, "Worst-case tail (> prior floor)"),
     ]
-    left = label_column_left(ax)
-    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(left - 0.01, 1.02), ncol=3,
-              handletextpad=0.15, columnspacing=0.95, borderpad=0.0, borderaxespad=0.15)
+    row_header(ax, r"(b) Rare prevalence ($\pi = 10^{-4}$): 15 discrete LLM cascades", handles, title_rise=0.145)
 
 
 def build_cascade_figure(csv_path: Path) -> Figure:
     rows = primary_cascades(csv_path)
-    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 4.08))
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 4.10))
     fig.text(0.012, 0.985, "(a) Tight budget ($B = 0.005$): held-out cost vs. recall across 38 cascades",
              fontsize=8.4, fontweight="bold", ha="left", va="top")
-    gs_top = fig.add_gridspec(1, 3, left=0.085, right=0.985, top=0.855, bottom=0.575, wspace=0.10)
+    gs_top = fig.add_gridspec(1, 3, left=0.085, right=0.985, top=0.855, bottom=0.580, wspace=0.10)
     axes = [fig.add_subplot(gs_top[0, i]) for i in range(3)]
     for index, (ax, (router, title)) in enumerate(zip(axes, ROUTERS, strict=True)):
         draw_router(ax, rows, router, title, first=index == 0)
@@ -392,11 +395,9 @@ def build_cascade_figure(csv_path: Path) -> Figure:
     axes[1].set_xlabel("Held-out expected cost per episode", labelpad=2.5)
     handles = [key("o", NAVY, "Within target"), key("o", ORANGE, "Over target"),
                key("o", INK_SOFT, "First stage: LLM"), key("^", INK_SOFT, "First stage: probe")]
-    fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.535, 0.478), ncol=4,
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.535, 0.482), ncol=4,
                handletextpad=0.12, columnspacing=0.95, borderpad=0.0)
-    fig.text(0.012, 0.432, r"(b) Rare prevalence ($\pi = 10^{-4}$): held-out NLL on 15 discrete LLM cascades",
-             fontsize=8.4, fontweight="bold", ha="left", va="top")
-    ax_rare = fig.add_axes((0.255, 0.095, 0.73, 0.255))
+    ax_rare = fig.add_axes((0.220, 0.095, 0.765, 0.255))
     draw_rare_nll(ax_rare, rows)
     return fig
 
@@ -405,9 +406,9 @@ def build_cascade_figure(csv_path: Path) -> Figure:
 # Figure 5: activation probes under shift, and forced reasoning prefixes
 # --------------------------------------------------------------------------- #
 
-BACKBONES = [("Qwen3-8B", "o", 0.36), ("Qwen3-14B", "s", 0.12),
-             ("R1-Distill-Qwen-7B", "D", -0.12), ("R1-Distill-Llama-8B", "^", -0.36)]
-PROBE_MARKER_SIZE = 4.8
+BACKBONES = [("Qwen3-8B", "o", 0.115), ("Qwen3-14B", "s", 0.038),
+             ("R1-Distill-Qwen-7B", "D", -0.038), ("R1-Distill-Llama-8B", "^", -0.115)]
+PROBE_MARKER_SIZE = 4.6
 HF_PREFIX = {"Qwen3-8B": "Qwen_Qwen3-8B", "Qwen3-14B": "Qwen_Qwen3-14B",
              "R1-Distill-Qwen-7B": "deepseek-ai_DeepSeek-R1-Distill-Qwen-7B",
              "R1-Distill-Llama-8B": "deepseek-ai_DeepSeek-R1-Distill-Llama-8B"}
@@ -456,24 +457,31 @@ def stress_monitor_range(stats: dict[str, Any]) -> tuple[float, float]:
 
 
 def draw_probes(ax: Axes, rows: list[tuple[str, str, dict[str, float]]], llm_range: tuple[float, float]) -> None:
-    positions = [5.6, 4.35, 2.9, 1.65, 0.4]
+    positions = [4.6, 3.55, 2.25, 1.25, 0.25]
     for (_, color, values), y in zip(rows, positions, strict=True):
-        for name, marker, offset in BACKBONES:
-            if name in values:
-                ax.plot(values[name], y + offset, marker=marker, ms=PROBE_MARKER_SIZE, ls="none", mfc=color,
-                        zorder=4, **RING)
-    y_ref = positions[1] + 0.36
-    ax.plot(list(llm_range), [y_ref, y_ref], color=GRAY, lw=3.0, solid_capstyle="butt", zorder=2)
-    ax.text(llm_range[0] - 0.02, y_ref, "LLM monitors", fontsize=6.8, color=INK_SOFT, ha="right", va="center")
+        ax.axhline(y, color="#eef0f2", lw=0.7, zorder=1)
+        present = [(name, marker, offset) for name, marker, offset in BACKBONES if name in values]
+        # Keep dots cleanly centered on each row; use subtle vertical offset only when dots cluster
+        vals_only = [values[name] for name, _, _ in present]
+        clustered = (max(vals_only) - min(vals_only)) < 0.055 if len(vals_only) > 1 else False
+        for name, marker, offset in present:
+            y_pos = y + (offset if clustered else 0.0)
+            ax.plot(values[name], y_pos, marker=marker, ms=PROBE_MARKER_SIZE, ls="none", mfc=color,
+                    zorder=4, **RING)
+    y_ref = positions[1] + 0.33
+    ax.plot(list(llm_range), [y_ref, y_ref], color=GRAY, lw=2.8, solid_capstyle="butt", zorder=2)
+    ax.text(llm_range[0] - 0.025, y_ref, "LLM monitors", fontsize=6.7, color=INK_SOFT, ha="right", va="center")
+    ax.axhline(2.90, color=GRID, lw=0.7, dashes=(3, 3), zorder=1)
     ax.set_yticks(positions)
     ax.set_yticklabels([label for label, _, _ in rows], linespacing=1.0)
-    ax.set_ylim(-0.2, 6.2)
+    ax.set_ylim(-0.35, 5.25)
     pauc_axis(ax)
     left = label_column_left(ax)
-    ax.legend(handles=[key(m, INK_SOFT, n) for n, m, _ in BACKBONES], loc="upper left",
-              bbox_to_anchor=(left - 0.012, -0.215), ncol=2, handletextpad=0.1, columnspacing=0.8,
-              borderpad=0.0, borderaxespad=0.0, labelspacing=0.3)
-    row_header(ax, "(a) Activation probes under shift", title_rise=0.03)
+    ax.text(left, 1.155, "(a) Activation probes under shift", transform=ax.transAxes,
+            fontsize=8.4, fontweight="bold", ha="left", va="bottom")
+    ax.legend(handles=[key(m, INK_SOFT, n) for n, m, _ in BACKBONES], loc="lower left",
+              bbox_to_anchor=(left - 0.012, 1.015), ncol=2, handletextpad=0.1, columnspacing=0.65,
+              borderpad=0.0, borderaxespad=0.0, labelspacing=0.22, fontsize=6.9)
 
 
 def transplant_groups(results: Path) -> list[tuple[str, list[tuple[str, Path]]]]:
@@ -521,15 +529,16 @@ def draw_transplants(ax: Axes, groups: list[tuple[str, list[tuple[str, Path]]]])
     ax.tick_params(axis="y", length=0)
     left = label_column_left(ax)
     for y_header, header in headers:
-        ax.text(left, y_header, header, transform=ax.get_yaxis_transform(), fontsize=7.2, color=INK_SOFT,
+        ax.text(left, y_header, header, transform=ax.get_yaxis_transform(), fontsize=7.0, color=INK_SOFT,
                 style="italic", ha="left", va="center", linespacing=1.0)
-    row_header(ax, "(b) Forced reasoning prefixes", title_rise=0.022)
+    ax.text(left, 1.155, "(b) Forced reasoning prefixes", transform=ax.transAxes,
+            fontsize=8.4, fontweight="bold", ha="left", va="bottom")
 
 
 def build_probe_figure(results: Path, stats: dict[str, Any]) -> Figure:
-    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 3.2))
-    ax_a = fig.add_axes((0.20, 0.31, 0.265, 0.62))
-    ax_b = fig.add_axes((0.715, 0.13, 0.27, 0.80))
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 3.25))
+    ax_a = fig.add_axes((0.195, 0.145, 0.28, 0.695))
+    ax_b = fig.add_axes((0.705, 0.145, 0.28, 0.695))
     draw_probes(ax_a, probe_rows(results), stress_monitor_range(stats))
     draw_transplants(ax_b, transplant_groups(results))
     return fig
