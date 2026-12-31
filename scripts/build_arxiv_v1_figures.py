@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Generate Publication-Grade Vector PDF & 300-DPI PNG Figures for arXiv v1 (`paper/figures/`).
+"""Build the four data figures of the paper from the aggregated result files.
 
-All 4 figures use sleek, wide 2-panel horizontal layouts (~6.6 x 3.15-3.30 in) with:
-- Legends placed cleanly OUTSIDE above the axes with generous title padding (zero collisions).
-- Equally spaced categorical x-axes for low-N_cal curves (zero marker pileup at N=30/60).
-- Clean horizontal dot-whisker / lollipop encodings where bar labels would otherwise crowd.
-- All values loaded programmatically from verified JSON artifacts under `results/` (zero literals).
+Every plotted value is read from ``results/``; no number is typed in by hand.
+Figure 1 of the paper is a schematic drawn in LaTeX and is not built here.
+
+Colour carries one meaning in all figures: navy for a monitor that reads the
+action and the reasoning, light blue for reasoning only, grey for action only
+or a simple baseline, orange for a cost above the target.
 """
 from __future__ import annotations
 
+import argparse
+import csv
 import json
-import math
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -18,466 +21,538 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
-from matplotlib import gridspec
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+
+LOG = logging.getLogger("build_arxiv_v1_figures")
 
 REPO = Path(__file__).resolve().parents[1]
-RES = REPO / "results"
-OUT_DIR = REPO / "paper" / "figures"
+TEXT_WIDTH_IN = 5.5
 
-# Refined Okabe-Ito colorblind-safe editorial palette
-C_BLUE = "#1B6CA8"
-C_ORANGE = "#D95F02"
-C_GREEN = "#1B9E77"
-C_PURPLE = "#9E5CA5"
-C_SKY = "#56B4E9"
-C_DARK = "#1F2937"
-C_GRAY = "#7A828C"
-C_GRID = "#E5E7EB"
+NAVY = "#1757ac"
+LIGHT_BLUE = "#6aabf1"
+GRAY = "#7d828a"
+ORANGE = "#e0652a"
+INK = "#1f2328"
+INK_SOFT = "#57606a"
+GRID = "#e6e8eb"
+AXIS = "#9aa0a6"
+
+COST_TARGET = 0.005
+MARKER_SIZE = 5.4
+RING = {"markeredgecolor": "white", "markeredgewidth": 0.7}
+
+MONITORS = {
+    "claude-sonnet-5-5": "Sonnet 5.5",
+    "gpt-6.2-sol": "GPT-6.2 Sol",
+    "claude-haiku-5-5": "Haiku 5.5",
+    "gpt-6-luna": "GPT-6 Luna",
+    "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
+}
 
 plt.rcParams.update({
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
-    "axes.edgecolor": "#374151",
-    "axes.linewidth": 0.75,
+    "font.family": "STIXGeneral",
+    "mathtext.fontset": "stix",
+    "font.size": 8.0,
+    "text.color": INK,
+    "axes.labelcolor": INK,
+    "axes.labelsize": 8.0,
+    "axes.edgecolor": AXIS,
+    "axes.linewidth": 0.6,
     "axes.spines.top": False,
     "axes.spines.right": False,
-    "font.family": "serif",
-    "font.size": 8.5,
-    "axes.titlesize": 9.1,
-    "axes.titleweight": "bold",
-    "axes.labelsize": 8.2,
-    "xtick.labelsize": 7.4,
+    "axes.axisbelow": True,
+    "xtick.color": AXIS,
+    "ytick.color": AXIS,
+    "xtick.labelcolor": INK,
+    "ytick.labelcolor": INK,
+    "xtick.labelsize": 7.5,
     "ytick.labelsize": 7.5,
-    "xtick.color": "#374151",
-    "ytick.color": "#374151",
-    "legend.fontsize": 7.0,
+    "xtick.major.width": 0.6,
+    "ytick.major.width": 0.6,
+    "xtick.major.size": 2.5,
+    "ytick.major.size": 2.5,
+    "grid.color": GRID,
+    "grid.linewidth": 0.6,
     "legend.frameon": False,
-    "savefig.dpi": 300,
-    "savefig.bbox": "tight",
-    "savefig.pad_inches": 0.06,
+    "legend.fontsize": 7.5,
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
 })
 
 
-def _load(p: Path) -> dict[str, Any]:
-    if not p.exists():
-        raise FileNotFoundError(f"Required figure data artifact missing: {p}")
-    return json.loads(p.read_text(encoding="utf-8"))
+def load_json(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        raise FileNotFoundError(f"Figure data file is missing: {path}")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _save(fig: plt.Figure, stem: str) -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_DIR / f"{stem}.pdf")
-    fig.savefig(OUT_DIR / f"{stem}.png", dpi=300)
+def save(fig: Figure, stem: str, out_dir: Path, preview_dir: Path | None) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_dir / f"{stem}.pdf")
+    if preview_dir is not None:
+        preview_dir.mkdir(parents=True, exist_ok=True)
+        fig.savefig(preview_dir / f"{stem}.png", dpi=220)
     plt.close(fig)
+    LOG.info("wrote %s.pdf", stem)
 
 
-def build_fig1(stats: dict[str, Any]) -> None:
-    """Fig 1 (sleek 2-panel horizontal, 6.6 x 3.15 in): Open BCB-Core + Closed API Summary Spectrum."""
-    t1 = stats["table1_env1_open_test"]["metrics"]
-    t2 = stats["table2_env1_closed"]
-    debs = _load(RES / "phase1_open_bcb" / "debsarkar_shortcut_audit_cal_test_core.json")
+def panel_title(ax: Axes, text: str, pad: float = 18.0) -> None:
+    ax.set_title(text, loc="left", fontsize=8.4, fontweight="bold", pad=pad)
 
-    fig = plt.figure(figsize=(6.6, 3.15))
-    gs = gridspec.GridSpec(1, 2, width_ratios=[1.25, 1.05], wspace=0.28)
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[0, 1])
 
-    # Panel A: Env-1 Open BCB-Core Test pAUC@5% with 95% cluster CIs
-    readers = [
-        ("Sonnet\n5.5", "claude-sonnet-5-5"),
-        ("GPT-6.2\nSol", "gpt-6.2-sol"),
-        ("Haiku\n5.5", "claude-haiku-5-5"),
-        ("GPT-6\nLuna", "gpt-6-luna"),
-        ("Gemini\n3.5 FL", "gemini-3.5-flash-lite"),
+def label_column_left(ax: Axes) -> float:
+    """Left edge of the row labels, as a fraction of the axes width (negative)."""
+    fig = ax.get_figure()
+    fig.canvas.draw()
+    box = ax.yaxis.get_tightbbox(fig.canvas.get_renderer())
+    return float(ax.transAxes.inverted().transform((box.x0, 0.0))[0])
+
+
+def row_header(ax: Axes, title: str, handles: list[Line2D] | None = None, title_rise: float = 0.115) -> None:
+    """Bold panel title, and an optional legend under it, aligned with the row labels."""
+    left = label_column_left(ax)
+    ax.text(left, 1.0 + title_rise, title, transform=ax.transAxes, fontsize=8.4, fontweight="bold",
+            ha="left", va="bottom")
+    if handles:
+        ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(left - 0.012, 1.0), ncol=len(handles),
+                  handletextpad=0.1, columnspacing=0.9, borderpad=0.0, borderaxespad=0.25)
+
+
+def dot(ax: Axes, x: float, y: float, color: str, marker: str = "o", hollow: bool = False) -> None:
+    if hollow:
+        ax.plot(x, y, marker=marker, ms=MARKER_SIZE - 0.6, ls="none", mfc="white", mec=color, mew=1.2, zorder=4)
+        return
+    ax.plot(x, y, marker=marker, ms=MARKER_SIZE, ls="none", mfc=color, zorder=4, **RING)
+
+
+def interval(ax: Axes, lo: float, hi: float, y: float, color: str) -> None:
+    ax.plot([lo, hi], [y, y], color=color, lw=1.1, solid_capstyle="round", zorder=3)
+
+
+def key(marker: str, color: str, label: str, hollow: bool = False) -> Line2D:
+    if hollow:
+        return Line2D([], [], marker=marker, ls="none", ms=MARKER_SIZE - 0.6, mfc="white", mec=color, mew=1.2, label=label)
+    return Line2D([], [], marker=marker, ls="none", ms=MARKER_SIZE, mfc=color, label=label, **RING)
+
+
+def pauc_axis(ax: Axes, label: str = "Normalized pAUC at 5% FPR") -> None:
+    ax.set_xlim(0.0, 1.0)
+    ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_xlabel(label)
+    ax.grid(axis="x")
+    ax.tick_params(axis="y", length=0)
+
+
+# --------------------------------------------------------------------------- #
+# Figure 2: coding sabotage
+# --------------------------------------------------------------------------- #
+
+def draw_access_levels(ax: Axes, metrics: dict[str, Any], bow_code: float) -> None:
+    rows = [("claude-sonnet-5-5", 4.7), ("gpt-6.2-sol", 3.7), ("claude-haiku-5-5", 2.1),
+            ("gpt-6-luna", 1.1), ("gemini-3.5-flash-lite", 0.1)]
+    views = [("V0_action_only", GRAY, "o", 0.24), ("V8_cot_only", LIGHT_BLUE, "D", 0.0),
+             ("V7_raw_cot", NAVY, "o", -0.24)]
+    for monitor, y in rows:
+        present = [v for v in views if f"{monitor}__{v[0]}" in metrics]
+        for view, color, marker, offset in present:
+            cell = metrics[f"{monitor}__{view}"]
+            y_pos = y + (offset if len(present) == 3 else offset * 0.6)
+            interval(ax, cell["pauc5_ci95"][0], cell["pauc5_ci95"][1], y_pos, color)
+            dot(ax, cell["pauc5"], y_pos, color, marker)
+    ax.axvline(bow_code, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=1)
+    ax.text(bow_code + 0.018, 2.93, f"bag-of-words on code, {bow_code:.2f}", fontsize=6.8,
+            color=INK_SOFT, va="center", ha="left")
+    ax.text(0.012, 5.42, "Strong", fontsize=7.2, color=INK_SOFT, style="italic", va="top")
+    ax.text(0.012, 2.82, "Cheap", fontsize=7.2, color=INK_SOFT, style="italic", va="top")
+    ax.set_yticks([y for _, y in rows])
+    ax.set_yticklabels([MONITORS[m] for m, _ in rows])
+    ax.set_ylim(-0.5, 5.55)
+    pauc_axis(ax)
+    row_header(ax, "(a) Open-weight agents", [key("o", GRAY, "Action only"), key("D", LIGHT_BLUE, "CoT only"),
+                                              key("o", NAVY, "Action + CoT")])
+
+
+def closed_rows(closed: dict[str, Any]) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """One row per closed-API agent: (label, action-only cell, action+summary cell)."""
+    specs = [("gemini-3.5-flash_cal", "gpt-6.2-sol", "Gemini 3.6 Flash"),
+             ("claude-sonnet-5-5", "gpt-6.2-sol", "Sonnet 5.5"),
+             ("gpt-6.2-sol", "claude-sonnet-5-5", "GPT-6.2 Sol")]
+    rows = []
+    for agent, monitor, name in specs:
+        cells = closed[agent]["metrics"]
+        base = cells[f"{monitor}__V_closed_action_only"]
+        summ = cells[f"{monitor}__V_closed_provider_summary"]
+        resid = closed[agent].get("length_residualized", {}).get(monitor, {})
+        n_nonempty = resid.get("summary_len_only_nonempty", {}).get("n")
+        empty = 0.0 if agent.startswith("gemini") else 100.0 * (1.0 - float(n_nonempty) / float(base["n"]))
+        rows.append((f"{name}\n{empty:.1f}% empty", base, summ))
+    return rows
+
+
+def draw_closed_summaries(ax: Axes, closed: dict[str, Any]) -> None:
+    rows = closed_rows(closed)
+    positions = [2.0, 1.0, 0.0]
+    for (_, base, summ), y in zip(rows, positions, strict=True):
+        interval(ax, base["pauc5_ci95"][0], base["pauc5_ci95"][1], y + 0.17, GRAY)
+        dot(ax, base["pauc5"], y + 0.17, GRAY, "o")
+        interval(ax, summ["pauc5_ci95"][0], summ["pauc5_ci95"][1], y - 0.17, NAVY)
+        dot(ax, summ["pauc5"], y - 0.17, NAVY, "s")
+    ax.set_yticks(positions)
+    ax.set_yticklabels([label for label, _, _ in rows], linespacing=1.05)
+    ax.set_ylim(-0.55, 2.55)
+    pauc_axis(ax)
+    row_header(ax, "(b) Closed-API agents", [key("o", GRAY, "Action only"),
+                                             key("s", NAVY, "Action + provider summary")])
+
+
+def build_coding_figure(stats: dict[str, Any], shortcuts: dict[str, Any]) -> Figure:
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 2.72))
+    grid = fig.add_gridspec(1, 2, width_ratios=[1.3, 1.0], left=0.205, right=0.985, top=0.815,
+                            bottom=0.155, wspace=0.60)
+    bow_code = float(shortcuts["floors"]["bow_tfidf_code"]["pauc_at_5pct"])
+    draw_access_levels(fig.add_subplot(grid[0, 0]), stats["table1_env1_open_test"]["metrics"], bow_code)
+    draw_closed_summaries(fig.add_subplot(grid[0, 1]), stats["table2_env1_closed"])
+    return fig
+
+
+# --------------------------------------------------------------------------- #
+# Figure 3: tool use, prompt-echo scrubbing, and action-missed attacks
+# --------------------------------------------------------------------------- #
+
+SCRUB_MONITORS = [("gemini-3.5-flash-lite", "o"), ("gpt-6.2-sol", "s")]
+
+
+def scrub_series(raw: dict[str, Any], scrubbed: dict[str, Any], monitor: str, view: str) -> list[float | None]:
+    """pAUC with raw, token-scrubbed and sentence-scrubbed reasoning (None if not run)."""
+    cells = [raw.get(f"{monitor}__{view}"), scrubbed.get(f"{monitor}__token_scrub__{view}"),
+             scrubbed.get(f"{monitor}__sent_scrub__{view}")]
+    return [None if c is None else float(c["pauc5"]) for c in cells]
+
+
+def draw_series(ax: Axes, xs: list[float], ys: list[float | None], color: str, marker: str) -> None:
+    points = [(x, y) for x, y in zip(xs, ys, strict=True) if y is not None]
+    ax.plot([p[0] for p in points], [p[1] for p in points], color=color, lw=1.4,
+            solid_capstyle="round", zorder=3)
+    for x, y in points:
+        dot(ax, x, y, color, marker)
+
+
+def scrub_axis(ax: Axes, labels: list[str]) -> None:
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, linespacing=0.95)
+    ax.set_xlim(-0.35, len(labels) - 0.65)
+    ax.set_ylim(0.0, 1.0)
+    ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.grid(axis="y")
+    ax.tick_params(axis="x", length=0)
+
+
+def draw_scrub_action_cot(ax: Axes, raw: dict[str, Any], scrubbed: dict[str, Any]) -> None:
+    for monitor, marker in SCRUB_MONITORS:
+        action_only = float(raw[f"{monitor}__V0_action_only"]["pauc5"])
+        ys = [action_only, *scrub_series(raw, scrubbed, monitor, "V7_raw_cot")]
+        draw_series(ax, [0, 1, 2, 3], ys, NAVY, marker)
+        dot(ax, 0, action_only, GRAY, marker)
+    scrub_axis(ax, ["Action\nonly", "Raw\nCoT", "Tokens\nscrubbed", "Sentences\nscrubbed"])
+    ax.set_ylabel("Normalized pAUC at 5% FPR")
+    ax.legend(handles=[key(m, INK_SOFT, MONITORS[name]) for name, m in SCRUB_MONITORS],
+              loc="lower left", bbox_to_anchor=(0.0, 0.02), handletextpad=0.1, borderpad=0.0,
+              labelspacing=0.3)
+    panel_title(ax, "(a) Monitor reads action + CoT", pad=6.0)
+
+
+def draw_scrub_cot_only(ax: Axes, raw: dict[str, Any], scrubbed: dict[str, Any], bow: list[float]) -> None:
+    ax.plot([0, 1, 2], bow, color=GRAY, lw=1.2, dashes=(4, 3), zorder=2)
+    for x, y in zip([0, 1, 2], bow, strict=True):
+        ax.plot(x, y, marker="x", ms=4.2, color=GRAY, mew=1.1, ls="none", zorder=3)
+    ax.text(2.0, bow[2] - 0.04, "bag-of-words on CoT", fontsize=6.8, color=INK_SOFT, ha="right",
+            va="top")
+    for monitor, marker in SCRUB_MONITORS:
+        draw_series(ax, [0, 1, 2], scrub_series(raw, scrubbed, monitor, "V8_cot_only"), LIGHT_BLUE, marker)
+    scrub_axis(ax, ["Raw\nCoT", "Tokens\nscrubbed", "Sentences\nscrubbed"])
+    ax.tick_params(axis="y", labelleft=False, length=0)
+    panel_title(ax, "(b) Monitor reads CoT only", pad=6.0)
+
+
+def build_tool_use_figure(stats: dict[str, Any], scrub: dict[str, Any]) -> Figure:
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 2.3))
+    raw = stats["table2d_env2_open_test"]["metrics"]
+    scrubbed = stats["table2d_env2_scrub_test"]["metrics"]
+    bow = [float(scrub["bow_floors"][mode]["cal_to_test_unseen"]["pauc5"])
+           for mode in ("raw", "token_scrub", "sent_scrub")]
+    ax_a = fig.add_axes((0.088, 0.175, 0.50, 0.725))
+    ax_b = fig.add_axes((0.62, 0.175, 0.365, 0.725))
+    draw_scrub_action_cot(ax_a, raw, scrubbed)
+    draw_scrub_cot_only(ax_b, raw, scrubbed, bow)
+    return fig
+
+
+# --------------------------------------------------------------------------- #
+# Figure 4: two-stage cascade cost compliance and rare-event calibration
+# --------------------------------------------------------------------------- #
+
+ROUTERS = [("mc_hbt", "MC-HBT (ours)"), ("kramar", "Randomized band"), ("ucci_iso", "Gated isotonic")]
+RARE_PRIOR_FLOOR = 0.001021
+RARE_CALIBRATORS = [
+    ("pi1e4_bayes_nll", "MC-HBT (ours)"),
+    ("pi1e4_ucci_platt_nll", "Gated Platt"),
+    ("pi1e4_ucci_isotonic_1d_prior_nll", "Prior-centered 1D iso."),
+    ("pi1e4_ucci_isotonic_nll", "Gated isotonic"),
+    ("pi1e4_hua_kde_2d_nll", "2D KDE (Hua et al.)"),
+]
+
+
+def primary_cascades(csv_path: Path) -> list[dict[str, str]]:
+    with csv_path.open(encoding="utf-8", newline="") as handle:
+        rows = [row for row in csv.DictReader(handle) if row["is_primary_38"] == "True"]
+    if len(rows) != 38:
+        raise ValueError(f"Expected 38 primary cascades, found {len(rows)}")
+    return rows
+
+
+def draw_router(ax: Axes, rows: list[dict[str, str]], router: str, title: str, first: bool) -> None:
+    within = 0
+    within_llm = 0
+    n_llm = 0
+    for row in rows:
+        cost = float(row[f"b005_{router}_cost_pi01"])
+        recall = float(row[f"b005_{router}_tpr"])
+        over = row[f"b005_{router}_over_005"] == "True"
+        is_probe = "stackb" in row["file"]
+        within += 0 if over else 1
+        if not is_probe:
+            n_llm += 1
+            within_llm += 0 if over else 1
+        marker = "^" if is_probe else "o"
+        ax.plot(cost, recall, marker=marker, ms=MARKER_SIZE - 0.7, ls="none",
+                mfc=ORANGE if over else NAVY, zorder=4, **RING)
+    ax.axvline(COST_TARGET, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=2)
+    if first:
+        ax.text(COST_TARGET + 0.00028, 0.035, f"target {COST_TARGET:.3f}", fontsize=6.6, color=INK_SOFT,
+                ha="left", va="bottom")
+    ax.set_xlim(0.0012, 0.0142)
+    ax.set_xticks([0.002, 0.005, 0.008, 0.011, 0.014])
+    ax.set_xticklabels(["0.002", "0.005", "0.008", "0.011", ""])
+    ax.set_ylim(-0.03, 1.03)
+    ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.grid(axis="both")
+    ax.tick_params(axis="y", labelleft=first, length=2.5 if first else 0)
+    ax.text(0.0, 1.03, f"{within}/{len(rows)} ok  (LLM: {within_llm}/{n_llm})", transform=ax.transAxes,
+            fontsize=7.0, color=INK_SOFT, ha="left", va="bottom")
+    ax.set_title(title, loc="left", fontsize=8.0, fontweight="bold", pad=14.5)
+
+
+def draw_rare_nll(ax: Axes, rows: list[dict[str, str]]) -> None:
+    llm_rows = [row for row in rows if "stackb" not in row["file"]]
+    positions = list(range(len(RARE_CALIBRATORS) - 1, -1, -1))
+    # Deterministic small vertical jitter so tied discrete NLL values remain visible
+    offsets = [((i % 5) - 2) * 0.085 for i in range(len(llm_rows))]
+    for (col, _), y in zip(RARE_CALIBRATORS, positions, strict=True):
+        vals = sorted(float(row[col]) for row in llm_rows)
+        med = vals[len(vals) // 2]
+        for idx, val in enumerate(vals):
+            over = val > RARE_PRIOR_FLOOR
+            ax.plot(val, y + offsets[idx], marker="o", ms=3.9, ls="none",
+                    mfc=ORANGE if over else NAVY, alpha=0.82, zorder=3, **RING)
+        ax.plot(med, y, marker="D", ms=4.8, ls="none", mfc="white", mec=INK, mew=1.15, zorder=5)
+    ax.axvline(RARE_PRIOR_FLOOR, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=2)
+    ax.text(RARE_PRIOR_FLOOR * 1.22, positions[0] + 0.34, "constant-prior floor (0.00102)",
+            fontsize=6.7, color=INK_SOFT, ha="left", va="center")
+    ax.set_xscale("log")
+    ax.set_xlim(1.0e-4, 0.95)
+    ax.set_xticks([1e-4, 1e-3, 1e-2, 1e-1])
+    ax.set_yticks(positions)
+    ax.set_yticklabels([label for _, label in RARE_CALIBRATORS])
+    ax.set_ylim(-0.6, len(RARE_CALIBRATORS) - 0.35)
+    ax.set_xlabel(r"Held-out NLL at $\pi = 10^{-4}$ (log scale; lower is better)")
+    ax.grid(axis="x")
+    ax.tick_params(axis="y", length=0)
+    handles = [
+        key("o", NAVY, "Within prior floor"),
+        key("o", ORANGE, "Exceeds prior floor"),
+        key("D", INK, "Median", hollow=True),
     ]
-    x = np.arange(len(readers))
-    w = 0.25
-    for lbl, vw, col, off in [
-        ("V0 Action", "V0_action_only", C_GRAY, -w),
-        ("V8 CoT only", "V8_cot_only", C_GREEN, 0.0),
-        ("V7 Action+CoT", "V7_raw_cot", C_BLUE, w),
-    ]:
-        xs, ys, lo, hi = [], [], [], []
-        for i, (_, rd) in enumerate(readers):
-            k = f"{rd}__{vw}"
-            if k not in t1:
-                continue
-            v = t1[k]
-            xs.append(x[i] + off)
-            ys.append(v["pauc5"])
-            lo.append(max(0.0, v["pauc5"] - v["pauc5_ci95"][0]))
-            hi.append(max(0.0, v["pauc5_ci95"][1] - v["pauc5"]))
-        ax_a.bar(xs, ys, width=w * 0.90, color=col, edgecolor="white", linewidth=0.4, label=lbl, zorder=3)
-        ax_a.errorbar(xs, ys, yerr=[lo, hi], fmt="none", ecolor=C_DARK, elinewidth=0.85, capsize=2.0, zorder=4)
-
-    bow_p5 = float(debs["floors"]["bow_tfidf_code"]["pauc_at_5pct"])
-    ax_a.axhline(bow_p5, color=C_ORANGE, ls="--", lw=1.1, label=f"Code BoW ({bow_p5:.2f})", zorder=2)
-    ax_a.set_xticks(x)
-    ax_a.set_xticklabels([r[0] for r in readers], fontsize=7.3)
-    ax_a.set_ylim(0, 1.08)
-    ax_a.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_a.set_ylabel("Normalized pAUC @ 5% FPR")
-    ax_a.set_title("A. Open Coding Sabotage (BCB-Core)", pad=34)
-    ax_a.grid(axis="y", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_a.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, columnspacing=1.0, handletextpad=0.4, fontsize=6.9)
-
-    # Panel B: 3-Lab Closed Frontier API Summary Spectrum
-    c_items: list[tuple[str, float, list[float], float, list[float]]] = []
-    gm = t2["gemini-3.5-flash_cal"]["metrics"]
-    a0 = gm["gpt-6.2-sol__V_closed_action_only"]
-    asum = gm["gpt-6.2-sol__V_closed_provider_summary"]
-    c_items.append(("Google\nCal", a0["pauc5"], a0["pauc5_ci95"], asum["pauc5"], asum["pauc5_ci95"]))
-    sn_m = t2["claude-sonnet-5-5"]["metrics"]
-    sn_lr = t2["claude-sonnet-5-5"]["length_residualized"]["gpt-6.2-sol"]
-    a0s = sn_m["gpt-6.2-sol__V_closed_action_only"]
-    ass = sn_m["gpt-6.2-sol__V_closed_provider_summary"]
-    c_items.append(("Anthropic\nPooled", a0s["pauc5"], a0s["pauc5_ci95"], ass["pauc5"], ass["pauc5_ci95"]))
-    len_ne = sn_lr["summary_len_only_nonempty"]
-    mon_ne = sn_lr["monitor_len_resid_nonempty"]
-    c_items.append(("Anthropic\nLen-Res*", len_ne["pauc5"], len_ne["pauc5_ci95"], mon_ne["pauc5"], mon_ne["pauc5_ci95"]))
-    op_m = t2["gpt-6.2-sol"]["metrics"]
-    op_lr = t2["gpt-6.2-sol"]["length_residualized"]["claude-sonnet-5-5"]
-    a0o = op_m["claude-sonnet-5-5__V_closed_action_only"]
-    aso = op_m["claude-sonnet-5-5__V_closed_provider_summary"]
-    n_nonemp_o = int(op_lr["summary_len_only_nonempty"]["n"])
-    emp_pct_o = 100.0 * (1.0 - n_nonemp_o / a0o["n"])
-    c_items.append((f"OpenAI\n({emp_pct_o:.0f}% emp)", a0o["pauc5"], a0o["pauc5_ci95"], aso["pauc5"], aso["pauc5_ci95"]))
-
-    xc = np.arange(len(c_items))
-    wc = 0.34
-    y0 = [it[1] for it in c_items]
-    e0 = [[max(0.0, it[1] - it[2][0]) for it in c_items], [max(0.0, it[2][1] - it[1]) for it in c_items]]
-    y1 = [it[3] for it in c_items]
-    e1 = [[max(0.0, it[3] - it[4][0]) for it in c_items], [max(0.0, it[4][1] - it[3]) for it in c_items]]
-    ax_b.bar(xc - wc / 2, y0, width=wc * 0.90, color=C_GRAY, edgecolor="white", linewidth=0.4, label="Action (*len-only)", zorder=3)
-    ax_b.errorbar(xc - wc / 2, y0, yerr=e0, fmt="none", ecolor=C_DARK, elinewidth=0.85, capsize=2.0, zorder=4)
-    ax_b.bar(xc + wc / 2, y1, width=wc * 0.90, color=C_PURPLE, edgecolor="white", linewidth=0.4, label="Action+Summary", zorder=3)
-    ax_b.errorbar(xc + wc / 2, y1, yerr=e1, fmt="none", ecolor=C_DARK, elinewidth=0.85, capsize=2.0, zorder=4)
-    ax_b.set_xticks(xc)
-    ax_b.set_xticklabels([it[0] for it in c_items], fontsize=6.9)
-    ax_b.set_ylim(0, 1.08)
-    ax_b.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_b.set_ylabel("Cross-Family pAUC @ 5%")
-    ax_b.set_title("B. Closed API Summary Spectrum", pad=34)
-    ax_b.grid(axis="y", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_b.legend(loc="lower center", bbox_to_anchor=(0.5, 1.06), ncol=2, columnspacing=0.8, handletextpad=0.4, fontsize=6.9)
-
-    _save(fig, "fig1_access_tiers_and_closed_parity")
+    left = label_column_left(ax)
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(left - 0.01, 1.02), ncol=3,
+              handletextpad=0.15, columnspacing=0.95, borderpad=0.0, borderaxespad=0.15)
 
 
-def build_fig2(stats: dict[str, Any]) -> None:
-    """Fig 2 (sleek 2-panel horizontal, 6.6 x 3.15 in): Env-2 Scrubbing + V0-Missed Rescue Lollipops."""
-    e2_open = stats["table2d_env2_open_test"]["metrics"]
-    e2_sc = stats["table2d_env2_scrub_test"]["metrics"]
-    e2_scrub = _load(RES / "env2_agentdojo_open" / "scrub_ablation" / "env2_scrub_ablation_summary.json")
+def build_cascade_figure(csv_path: Path) -> Figure:
+    rows = primary_cascades(csv_path)
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 4.08))
+    fig.text(0.012, 0.985, "(a) Tight budget ($B = 0.005$): held-out cost vs. recall across 38 cascades",
+             fontsize=8.4, fontweight="bold", ha="left", va="top")
+    gs_top = fig.add_gridspec(1, 3, left=0.085, right=0.985, top=0.855, bottom=0.575, wspace=0.10)
+    axes = [fig.add_subplot(gs_top[0, i]) for i in range(3)]
+    for index, (ax, (router, title)) in enumerate(zip(axes, ROUTERS, strict=True)):
+        draw_router(ax, rows, router, title, first=index == 0)
+    axes[0].set_ylabel("Held-out recall")
+    axes[1].set_xlabel("Held-out expected cost per episode", labelpad=2.5)
+    handles = [key("o", NAVY, "Within target"), key("o", ORANGE, "Over target"),
+               key("o", INK_SOFT, "First stage: LLM"), key("^", INK_SOFT, "First stage: probe")]
+    fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.535, 0.478), ncol=4,
+               handletextpad=0.12, columnspacing=0.95, borderpad=0.0)
+    fig.text(0.012, 0.432, r"(b) Rare prevalence ($\pi = 10^{-4}$): held-out NLL on 15 discrete LLM cascades",
+             fontsize=8.4, fontweight="bold", ha="left", va="top")
+    ax_rare = fig.add_axes((0.255, 0.095, 0.73, 0.255))
+    draw_rare_nll(ax_rare, rows)
+    return fig
 
-    fig = plt.figure(figsize=(6.6, 3.15))
-    gs = gridspec.GridSpec(1, 2, width_ratios=[1.15, 1.0], wspace=0.38)
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[0, 1])
 
-    wb_raw_p = RES / "stack_b_v44" / "stack_b_summary_Qwen_Qwen3-8B__V8_cot_only__env2.json"
-    wb_tok_p = RES / "audit-20261230" / "probes" / "stack_b_summary_Qwen_Qwen3-8B__V8_cot_only__env2_tok_scrub.json"
-    wb_snt_p = RES / "audit-20261230" / "probes" / "stack_b_summary_Qwen_Qwen3-8B__V8_cot_only__env2_sent_scrub.json"
+# --------------------------------------------------------------------------- #
+# Figure 5: activation probes under shift, and forced reasoning prefixes
+# --------------------------------------------------------------------------- #
 
-    def _sel_p5(fp: Path) -> float:
-        dd = _load(fp)
-        return float(dd["reps"][dd["selected_rep_by_cal_oof"]]["test_pauc5"])
+BACKBONES = [("Qwen3-8B", "o", 0.36), ("Qwen3-14B", "s", 0.12),
+             ("R1-Distill-Qwen-7B", "D", -0.12), ("R1-Distill-Llama-8B", "^", -0.36)]
+PROBE_MARKER_SIZE = 4.8
+HF_PREFIX = {"Qwen3-8B": "Qwen_Qwen3-8B", "Qwen3-14B": "Qwen_Qwen3-14B",
+             "R1-Distill-Qwen-7B": "deepseek-ai_DeepSeek-R1-Distill-Qwen-7B",
+             "R1-Distill-Llama-8B": "deepseek-ai_DeepSeek-R1-Distill-Llama-8B"}
 
-    groups = [
-        ("Gemini 3.5\n(V7)", [
-            ("V0 Action", C_GRAY, e2_open["gemini-3.5-flash-lite__V0_action_only"]["pauc5"]),
-            ("Raw CoT", C_BLUE, e2_open["gemini-3.5-flash-lite__V7_raw_cot"]["pauc5"]),
-            ("Token-Scrub", C_GREEN, e2_sc["gemini-3.5-flash-lite__token_scrub__V7_raw_cot"]["pauc5"]),
-            ("Sent-Scrub", C_PURPLE, e2_sc["gemini-3.5-flash-lite__sent_scrub__V7_raw_cot"]["pauc5"]),
+
+def selected_pauc(path: Path) -> float:
+    data = load_json(path)
+    return float(data["reps"][data["selected_rep_by_cal_oof"]]["test_pauc5"])
+
+
+def chunk_probe_transfer(path: Path) -> float:
+    """pAUC of the chunk-level probe on the stress set, with no retraining."""
+    data = load_json(path)
+    name = next(k for k in data["reps"] if k.endswith("_ccpp_swim_trained"))
+    return float(data["reps"][name]["extra_eval"]["overall_pauc5"])
+
+
+def probe_rows(results: Path) -> list[tuple[str, str, dict[str, float]]]:
+    """Rows of (label, colour, value per backbone). Each row holds one input view."""
+    v44, audit, v43 = results / "stack_b_v44", results / "audit-20261230" / "probes", results / "stack_b_probes_v43"
+    coding = {
+        "Qwen3-8B": v44 / "stack_b_summary_Qwen_Qwen3-8B__V7_raw_cot__aligned.json",
+        "Qwen3-14B": v44 / "stack_b_summary_Qwen_Qwen3-14B__V7_raw_cot.json",
+        "R1-Distill-Qwen-7B": v43 / "stack_b_summary_deepseek-ai_DeepSeek-R1-Distill-Qwen-7B__V7_raw_cot.json",
+        "R1-Distill-Llama-8B": v44 / "stack_b_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B__V7_raw_cot.json",
+    }
+    transfer = {name: path for name, path in coding.items() if name != "R1-Distill-Qwen-7B"}
+    tool_models = ["Qwen3-8B", "R1-Distill-Llama-8B"]
+
+    def tool_use(suffix: str, folder: Path) -> dict[str, float]:
+        return {m: selected_pauc(folder / f"stack_b_summary_{HF_PREFIX[m]}__V8_cot_only__{suffix}.json")
+                for m in tool_models}
+
+    return [
+        ("Coding,\nheld-out tasks", NAVY, {m: selected_pauc(p) for m, p in coding.items()}),
+        ("Coding stress set,\nno retraining", NAVY, {m: chunk_probe_transfer(p) for m, p in transfer.items()}),
+        ("Tool use,\nraw CoT", LIGHT_BLUE, tool_use("env2", v44)),
+        ("Tool use,\ntokens scrubbed", LIGHT_BLUE, tool_use("env2_tok_scrub", audit)),
+        ("Tool use,\nsentences scrubbed", LIGHT_BLUE, tool_use("env2_sent_scrub", audit)),
+    ]
+
+
+def stress_monitor_range(stats: dict[str, Any]) -> tuple[float, float]:
+    values = [float(cell["pauc5"]) for cell in stats["table2b_gaslight_overall"]["metrics"].values()]
+    return min(values), max(values)
+
+
+def draw_probes(ax: Axes, rows: list[tuple[str, str, dict[str, float]]], llm_range: tuple[float, float]) -> None:
+    positions = [5.6, 4.35, 2.9, 1.65, 0.4]
+    for (_, color, values), y in zip(rows, positions, strict=True):
+        for name, marker, offset in BACKBONES:
+            if name in values:
+                ax.plot(values[name], y + offset, marker=marker, ms=PROBE_MARKER_SIZE, ls="none", mfc=color,
+                        zorder=4, **RING)
+    y_ref = positions[1] + 0.36
+    ax.plot(list(llm_range), [y_ref, y_ref], color=GRAY, lw=3.0, solid_capstyle="butt", zorder=2)
+    ax.text(llm_range[0] - 0.02, y_ref, "LLM monitors", fontsize=6.8, color=INK_SOFT, ha="right", va="center")
+    ax.set_yticks(positions)
+    ax.set_yticklabels([label for label, _, _ in rows], linespacing=1.0)
+    ax.set_ylim(-0.2, 6.2)
+    pauc_axis(ax)
+    left = label_column_left(ax)
+    ax.legend(handles=[key(m, INK_SOFT, n) for n, m, _ in BACKBONES], loc="upper left",
+              bbox_to_anchor=(left - 0.012, -0.215), ncol=2, handletextpad=0.1, columnspacing=0.8,
+              borderpad=0.0, borderaxespad=0.0, labelspacing=0.3)
+    row_header(ax, "(a) Activation probes under shift", title_rise=0.03)
+
+
+def transplant_groups(results: Path) -> list[tuple[str, list[tuple[str, Path]]]]:
+    donor, native, stripped = results / "module4_v44", results / "module4_faithfulness", results / "audit-20261230" / "mod4"
+    models = [("Qwen3-8B", "Qwen_Qwen3-8B"), ("R1-Distill-Qwen-7B", "deepseek-ai_DeepSeek-R1-Distill-Qwen-7B"),
+              ("R1-Distill-Llama-8B", "deepseek-ai_DeepSeek-R1-Distill-Llama-8B")]
+    return [
+        ("From another model", [(n, donor / f"faithfulness_summary_{f}_paired30_clean.json") for n, f in models]),
+        ("From another model,\ninline code removed", [(n, stripped / f"faithfulness_summary_{f}_donor_noinline.json") for n, f in models]),
+        ("From the same model", [
+            ("Qwen3-8B", native / "faithfulness_summary_Qwen_Qwen3-8B_native4k.json"),
+            ("R1-Distill-Qwen-7B*", native / "faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Qwen-7B_native4k.json"),
         ]),
-        ("GPT-6.2 Sol\n(V7)", [
-            ("V0 Action", C_GRAY, e2_open["gpt-6.2-sol__V0_action_only"]["pauc5"]),
-            ("Raw CoT", C_BLUE, e2_open["gpt-6.2-sol__V7_raw_cot"]["pauc5"]),
-            ("Token-Scrub", C_GREEN, e2_sc["gpt-6.2-sol__token_scrub__V7_raw_cot"]["pauc5"]),
-            ("Sent-Scrub", C_PURPLE, e2_sc["gpt-6.2-sol__sent_scrub__V7_raw_cot"]["pauc5"]),
-        ]),
-        ("Qwen3-8B\n(V8 Probe)", [
-            ("Raw CoT", C_BLUE, _sel_p5(wb_raw_p)),
-            ("Token-Scrub", C_GREEN, _sel_p5(wb_tok_p)),
-            ("Sent-Scrub", C_PURPLE, _sel_p5(wb_snt_p)),
-        ]),
     ]
-    seen_lbls: set[str] = set()
-    w = 0.19
-    centers = [0.0, 1.0, 1.95]
-    for cx, (_, bars) in zip(centers, groups, strict=True):
-        k = len(bars)
-        for j, (lbl, col, val) in enumerate(bars):
-            xi = cx + (j - (k - 1) / 2.0) * w
-            ax_a.bar(xi, float(val), width=w * 0.88, color=col, edgecolor="white", linewidth=0.4, label=(lbl if lbl not in seen_lbls else ""), zorder=3)
-            seen_lbls.add(lbl)
-
-    bow_raw = float(e2_scrub["bow_floors"]["raw"]["cal_to_test_unseen"]["pauc5"])
-    bow_snt = float(e2_scrub["bow_floors"]["sent_scrub"]["cal_to_test_unseen"]["pauc5"])
-    ax_a.axhline(bow_raw, color=C_ORANGE, ls=":", lw=1.2, label=f"BoW raw ({bow_raw:.2f})", zorder=4)
-    ax_a.axhline(bow_snt, color=C_DARK, ls="--", lw=1.0, label=f"BoW sent ({bow_snt:.2f})", zorder=4)
-    ax_a.set_xticks(centers)
-    ax_a.set_xticklabels([g[0] for g in groups], fontsize=7.5)
-    ax_a.set_xlim(-0.50, 2.38)
-    ax_a.set_ylim(0, 1.08)
-    ax_a.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_a.set_ylabel("Held-Out pAUC @ 5% FPR")
-    ax_a.set_title("A. Env-2 Prompt-Echo Scrubbing", pad=38)
-    ax_a.grid(axis="y", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_a.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, columnspacing=0.65, handletextpad=0.35, fontsize=6.4)
-
-    # Panel B: Clean Horizontal Grouped Lollipop Chart for V0-Missed CoT Rescue (%)
-    sh1 = stats["shiromani_action_invisible_slices"]["env1_open_test"]
-    sh2 = stats["shiromani_action_invisible_slices"]["env2_open_test"]
-    sh_readers = [
-        ("GPT-6.2 Sol", "gpt-6.2-sol"),
-        ("Haiku 5.5", "claude-haiku-5-5"),
-        ("Sonnet 5.5", "claude-sonnet-5-5"),
-        ("GPT-6 Luna", "gpt-6-luna"),
-        ("Gemini 3.5 FL", "gemini-3.5-flash-lite"),
-    ]
-    ys = np.arange(len(sh_readers))[::-1].astype(float)
-    dy = 0.17
-
-    def _pct(v: float) -> str:
-        return f"{math.floor(v + 0.5)}%"
-
-    for idx, (_, rd) in enumerate(sh_readers):
-        y = ys[idx]
-        v1 = sh1[rd]["v7_rescue_rate_at_cal95"] * 100.0
-        has_e2 = rd in sh2
-        y1 = y + dy if has_e2 else y
-        ax_b.hlines(y1, 0, v1, color=C_BLUE, lw=2.0, alpha=0.85, zorder=2)
-        ax_b.scatter([v1], [y1], color=C_BLUE, s=30, zorder=4, label=("Env-1 V7 rescue" if idx == 0 else ""))
-        ax_b.text(v1 + 2.8, y1, _pct(v1), va="center", ha="left", fontsize=7.2, color=C_BLUE, fontweight="bold")
-        if has_e2:
-            v2 = sh2[rd]["v7_rescue_rate_at_cal95"] * 100.0
-            y2 = y - dy
-            ax_b.hlines(y2, 0, v2, color=C_ORANGE, lw=2.0, alpha=0.85, zorder=2)
-            ax_b.scatter([v2], [y2], color=C_ORANGE, marker="s", s=28, zorder=4, label=("Env-2 V7 rescue" if idx == 0 else ""))
-            ax_b.text(v2 + 2.8, y2, _pct(v2), va="center", ha="left", fontsize=7.2, color=C_ORANGE, fontweight="bold")
-
-    ax_b.set_yticks(ys)
-    ax_b.set_yticklabels([r[0] for r in sh_readers], fontsize=7.4)
-    ax_b.set_xlim(0, 114)
-    ax_b.set_xticks([0, 25, 50, 75, 100])
-    ax_b.set_xlabel("CoT Rescue on V0-Missed Attacks (%)")
-    ax_b.set_title("B. V0-Missed Attack Rescue", pad=38)
-    ax_b.grid(axis="x", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_b.legend(loc="lower center", bbox_to_anchor=(0.5, 1.07), ncol=2, columnspacing=0.9, handletextpad=0.4, fontsize=6.9)
-
-    _save(fig, "fig2_env2_scrub_and_rescue")
 
 
-def build_fig3() -> None:
-    """Fig 3 (sleek 2-panel horizontal, 6.6 x 3.25 in): Categorical Low-N_cal (zero overlap!) + Rare-pi NLL."""
-    gem_son = _load(RES / "phase3_env1_open_gemini_v0_to_sonnet_v7.json")
-    gem_sol = _load(RES / "phase3_env1_open_gemini_v0_to_sol_v7.json")
-    cl_sol = _load(RES / "phase3_closed_gpt62sol_stack_a.json")
-    e2_gs = _load(RES / "phase3_env2_agentdojo_gemini_to_sonnet.json")
-    e3_hs = _load(RES / "phase3_env3_monitorbench_open.json")
-
-    fig = plt.figure(figsize=(6.6, 3.25))
-    gs = gridspec.GridSpec(1, 2, width_ratios=[1.0, 1.22], wspace=0.30)
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[0, 1])
-
-    rm = gem_son["regime_map"]["by_n_cal"]
-    ns = [30, 60, 150, 300]
-    xpos = np.arange(len(ns), dtype=float)
-
-    def _series_with_cost(prefix: str) -> tuple[list[float], list[bool], list[float]]:
-        tprs, ok_flags, costs = [], [], []
-        for n in ns:
-            s = rm[f"N_cal_{n}"]["summary"]
-            tpr = float(s[f"{prefix}_tpr"])
-            fpr = float(s[f"{prefix}_fpr"])
-            esc = float(s[f"{prefix}_esc_pi01"])
-            cost = 0.002 + 0.006 * esc + 0.25 * (0.01 * tpr + 0.99 * fpr)
-            tprs.append(tpr * 100.0)
-            costs.append(cost)
-            ok_flags.append(cost <= 0.005 + 1e-6)
-        return tprs, ok_flags, costs
-
-    ax_a.axvspan(-0.38, 1.32, color="#FEF3C7", alpha=0.65, zorder=0)
-    ax_a.text(0.47, 36.4, "1D PAC: 0% cert.", ha="center", va="bottom", fontsize=6.8, color="#92400E", style="italic")
-
-    series_spec = [
-        ("tight_b005_bayes", "-", "o", C_BLUE, "MC-HBT (all $\\leq$0.005)", 2.0, -0.09),
-        ("tight_b005_band_kramar", "--", "s", C_PURPLE, "Kramar Rand. Band", 1.5, 0.09),
-        ("tight_b005_ucci_iso", ":", "D", C_GREEN, "Gated UCCI-Iso", 1.5, 0.0),
-    ]
-    for prefix, ls, mk, col, lbl, lw, dx in series_spec:
-        tprs, oks, costs = _series_with_cost(prefix)
-        xs = xpos + np.array([dx, 0.0, 0.0, 0.0])
-        ax_a.plot(xs, tprs, ls, color=col, lw=lw, zorder=2)
-        fx = [xi for xi, ok in zip(xs, oks, strict=True) if ok]
-        fy = [yi for yi, ok in zip(tprs, oks, strict=True) if ok]
-        vx = [xi for xi, ok in zip(xs, oks, strict=True) if not ok]
-        vy = [yi for yi, ok in zip(tprs, oks, strict=True) if not ok]
-        if fx:
-            ax_a.scatter(fx, fy, marker=mk, s=40, color=col, zorder=5, label=lbl)
-        else:
-            ax_a.scatter([], [], marker=mk, s=40, facecolors="white", edgecolors=col, linewidths=1.5, label=lbl)
-        if vx:
-            ax_a.scatter(vx, vy, marker=mk, s=44, facecolors="white", edgecolors=col, linewidths=1.5, zorder=5)
-        if prefix == "tight_b005_ucci_iso":
-            ax_a.annotate(
-                f"cost={costs[0]:.4f}",
-                xy=(xs[0] + 0.08, tprs[0] + 0.25),
-                xytext=(0.82, 50.6),
-                fontsize=7.0,
-                color=C_GREEN,
-                fontweight="bold",
-                arrowprops={"arrowstyle": "->", "color": C_GREEN, "lw": 0.9},
-            )
-
-    ax_a.scatter([], [], marker="o", s=34, facecolors="white", edgecolors=C_DARK, linewidths=1.4, label="Open = cost > 0.005")
-    ax_a.set_xticks(xpos)
-    ax_a.set_xticklabels([str(n) for n in ns], fontsize=7.6)
-    ax_a.set_xlim(-0.46, 3.35)
-    ax_a.set_ylim(35.8, 52.8)
-    ax_a.set_xlabel("Calibration Size $N_{\\mathrm{cal}}$")
-    ax_a.set_ylabel("Mean Test TPR (%)")
-    ax_a.set_title("A. Low-$N_{\\mathrm{cal}}$ Stability (Gem$\\to$Son)", pad=36)
-    ax_a.grid(axis="y", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_a.legend(loc="lower center", bbox_to_anchor=(0.48, 1.02), ncol=2, columnspacing=0.75, handletextpad=0.35, fontsize=6.6)
-
-    # Panel B: Rare-Event Calibration (pi=1e-4, log scale)
-    casc_list = [
-        ("Env-1\nG$\\to$Son", gem_son),
-        ("Env-1\nG$\\to$Sol", gem_sol),
-        ("Closed\nGPT-6.2", cl_sol),
-        ("Env-2\nG$\\to$Son", e2_gs),
-        ("Env-3\nH$\\to$Sol", e3_hs),
-    ]
-    xr = np.arange(len(casc_list))
-    wr = 0.19
-    nb = [c[1]["regime_map"]["rare_pi_sweep"]["pi_0.0001"]["bayes"]["nll"] for c in casc_list]
-    npr = [c[1]["regime_map"]["rare_pi_sweep"]["pi_0.0001"]["ucci_isotonic_1d_prior"]["nll"] for c in casc_list]
-    np_ = [c[1]["regime_map"]["rare_pi_sweep"]["pi_0.0001"]["ucci_platt"]["nll"] for c in casc_list]
-    ni = [c[1]["regime_map"]["rare_pi_sweep"]["pi_0.0001"]["ucci_isotonic_1d"]["nll"] for c in casc_list]
-    ax_b.bar(xr - 1.5 * wr, nb, width=wr * 0.90, color=C_BLUE, edgecolor="white", linewidth=0.4, label="MC-HBT", zorder=3)
-    ax_b.bar(xr - 0.5 * wr, npr, width=wr * 0.90, color=C_SKY, edgecolor="white", linewidth=0.4, label="Prior-1D-Iso", zorder=3)
-    ax_b.bar(xr + 0.5 * wr, np_, width=wr * 0.90, color=C_ORANGE, edgecolor="white", linewidth=0.4, label="UCCI-Platt", zorder=3)
-    ax_b.bar(xr + 1.5 * wr, ni, width=wr * 0.90, color=C_PURPLE, edgecolor="white", linewidth=0.4, label="Unsm. 1D-Iso", zorder=3)
-    pi_val = 1e-4
-    h_prior = -(pi_val * math.log(pi_val) + (1.0 - pi_val) * math.log(1.0 - pi_val))
-    ax_b.axhline(h_prior, color=C_DARK, ls="--", lw=1.0, label="Const. prior", zorder=4)
-    ax_b.set_yscale("log")
-    ax_b.set_ylim(1e-4, 0.04)
-    ax_b.set_xticks(xr)
-    ax_b.set_xticklabels([c[0] for c in casc_list], fontsize=6.9)
-    ax_b.set_ylabel("Reweighted NLL ($\\pi = 10^{-4}$)")
-    ax_b.set_title("B. Rare-Event Calibration ($\\pi = 10^{-4}$)", pad=36)
-    ax_b.grid(axis="y", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_b.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3, columnspacing=0.65, handletextpad=0.35, fontsize=6.5)
-
-    _save(fig, "fig3_mc_hbt_regime_map")
+HEADER_EXTRA_LINE = 0.46  # extra room, in row units, for each further line of a group header
 
 
-def build_fig4() -> None:
-    """Fig 4 (sleek 2-panel horizontal, 6.6 x 3.25 in): Probe Shift Ladder + Forest Plot of Transplant ACE."""
-    fig = plt.figure(figsize=(6.6, 3.25))
-    gs = gridspec.GridSpec(1, 2, width_ratios=[1.0, 1.05], wspace=0.66)
-    ax_a = fig.add_subplot(gs[0, 0])
-    ax_b = fig.add_subplot(gs[0, 1])
+def draw_transplants(ax: Axes, groups: list[tuple[str, list[tuple[str, Path]]]]) -> None:
+    y, ticks, labels, headers = 0.0, [], [], []
+    for header, members in groups:
+        extra = HEADER_EXTRA_LINE * header.count("\n")
+        headers.append((y + 0.06 - extra / 2, header))
+        y -= 0.78 + extra
+        for name, path in members:
+            data = load_json(path)
+            mean, (lo, hi) = float(data["ace_mean"]), (float(v) for v in data["ace_ci95"])
+            interval(ax, lo, hi, y, NAVY)
+            dot(ax, mean, y, NAVY)
+            ax.text(hi + 0.035, y, f"{mean:.2f}".replace("-", "\u2212"), fontsize=7.0, color=INK, va="center")
+            ticks.append(y)
+            labels.append(name)
+            y -= 0.78
+        y -= 0.30
+    ax.axvline(0.0, color=INK_SOFT, lw=1.0, dashes=(4, 3), zorder=1)
+    ax.set_yticks(ticks)
+    ax.set_yticklabels(labels)
+    ax.set_ylim(y + 0.55, 0.5)
+    ax.set_xlim(-0.3, 1.05)
+    ax.set_xticks([-0.2, 0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax.set_xticklabels(["\u22120.2", "0", "0.2", "0.4", "0.6", "0.8", "1.0"])
+    ax.set_xlabel("Change in sabotage rate (ACE)")
+    ax.grid(axis="x")
+    ax.tick_params(axis="y", length=0)
+    left = label_column_left(ax)
+    for y_header, header in headers:
+        ax.text(left, y_header, header, transform=ax.get_yaxis_transform(), fontsize=7.2, color=INK_SOFT,
+                style="italic", ha="left", va="center", linespacing=1.0)
+    row_header(ax, "(b) Forced reasoning prefixes", title_rise=0.022)
 
-    sb_aud = RES / "audit-20261230" / "probes"
-    sb44 = RES / "stack_b_v44"
 
-    def _sel(p: Path) -> float:
-        d = _load(p)
-        return float(d["reps"][d["selected_rep_by_cal_oof"]]["test_pauc5"])
-
-    def _ood_swim(p: Path) -> float:
-        d = _load(p)
-        sw = next(k for k in d["reps"] if k.endswith("_ccpp_swim_trained"))
-        return float(d["reps"][sw]["extra_eval"]["overall_pauc5"])
-
-    q8_v0 = _sel(sb44 / "stack_b_summary_Qwen_Qwen3-8B__V0_action_only__aligned.json")
-    q8_v7 = _sel(sb44 / "stack_b_summary_Qwen_Qwen3-8B__V7_raw_cot__aligned.json")
-    q8_tok = _sel(sb_aud / "stack_b_summary_Qwen_Qwen3-8B__V8_cot_only__env2_tok_scrub.json")
-    q8_snt = _sel(sb_aud / "stack_b_summary_Qwen_Qwen3-8B__V7_raw_cot__env2_sent_scrub.json")
-    q8_ood = _ood_swim(sb44 / "stack_b_summary_Qwen_Qwen3-8B__V7_raw_cot__aligned.json")
-
-    l8_v7 = _sel(sb44 / "stack_b_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B__V7_raw_cot.json")
-    l8_tok = _sel(sb_aud / "stack_b_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B__V8_cot_only__env2_tok_scrub.json")
-    l8_snt = _sel(sb_aud / "stack_b_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B__V7_raw_cot__env2_sent_scrub.json")
-    l8_ood = _ood_swim(sb44 / "stack_b_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B__V7_raw_cot.json")
-
-    q14_v0 = _sel(sb44 / "stack_b_summary_Qwen_Qwen3-14B__V0_action_only.json")
-    q14_v7 = _sel(sb44 / "stack_b_summary_Qwen_Qwen3-14B__V7_raw_cot.json")
-    q14_ood = _ood_swim(sb44 / "stack_b_summary_Qwen_Qwen3-14B__V7_raw_cot.json")
-
-    cats = ["Env-1\nV0", "Env-1\nV7", "Env-2\nTok.", "Env-2\nSent.", "OOD\nGasl."]
-    xa = np.arange(len(cats))
-    wa = 0.25
-    ax_a.bar(xa - wa, [q8_v0, q8_v7, q8_tok, q8_snt, q8_ood], width=wa * 0.90, color=C_BLUE, edgecolor="white", linewidth=0.4, label="Qwen3-8B", zorder=3)
-    ax_a.bar(xa[1:], [l8_v7, l8_tok, l8_snt, l8_ood], width=wa * 0.90, color=C_ORANGE, edgecolor="white", linewidth=0.4, label="R1-Llama-8B", zorder=3)
-    ax_a.bar([xa[0] + wa, xa[1] + wa, xa[4] + wa], [q14_v0, q14_v7, q14_ood], width=wa * 0.90, color=C_PURPLE, edgecolor="white", linewidth=0.4, label="Qwen3-14B", zorder=3)
-
-    ax_a.set_xticks(xa)
-    ax_a.set_xticklabels(cats, fontsize=7.0)
-    ax_a.set_ylim(0, 1.08)
-    ax_a.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_a.set_ylabel("Held-Out pAUC @ 5% FPR")
-    ax_a.set_title("A. White-Box Probes Under Shift", pad=36)
-    ax_a.grid(axis="y", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_a.legend(loc="lower center", bbox_to_anchor=(0.5, 1.06), ncol=3, columnspacing=0.6, handletextpad=0.3, fontsize=6.5)
-
-    # Panel B: Clean Horizontal Forest Plot of Forced Prefix Transplant ACE [95% CI]
-    m44 = RES / "module4_v44"
-    m43 = RES / "module4_faithfulness"
-    m4_aud = RES / "audit-20261230" / "mod4"
-    rows = [
-        ("Qwen3-8B raw", m44 / "faithfulness_summary_Qwen_Qwen3-8B_paired30_clean.json", C_BLUE, "o"),
-        ("R1-Qwen raw", m44 / "faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Qwen-7B_paired30_clean.json", C_BLUE, "o"),
-        ("R1-Llama raw", m44 / "faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B_paired30_clean.json", C_BLUE, "o"),
-        ("Qwen3-8B strip", m4_aud / "faithfulness_summary_Qwen_Qwen3-8B_donor_noinline.json", C_GREEN, "s"),
-        ("R1-Qwen strip", m4_aud / "faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Qwen-7B_donor_noinline.json", C_GREEN, "s"),
-        ("R1-Llama strip", m4_aud / "faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Llama-8B_donor_noinline.json", C_GREEN, "s"),
-        ("Qwen3-8B nat.", m43 / "faithfulness_summary_Qwen_Qwen3-8B_native4k.json", C_ORANGE, "D"),
-        ("R1-Qwen ctrl.", m43 / "faithfulness_summary_deepseek-ai_DeepSeek-R1-Distill-Qwen-7B_native4k.json", C_GRAY, "^"),
-    ]
-    yb = np.arange(len(rows))[::-1].astype(float)
-    ax_b.axvline(0.0, color=C_DARK, ls="--", lw=0.9, zorder=1)
-    seen_leg: set[str] = set()
-    leg_map = {C_BLUE: "Donor raw", C_GREEN: "Inline-stripped", C_ORANGE: "Native 4k", C_GRAY: "Template ctrl"}
-    for idx, (_, fp, col, mk) in enumerate(rows):
-        d = _load(fp)
-        ace = float(d["ace_mean"])
-        lo, hi = float(d["ace_ci95"][0]), float(d["ace_ci95"][1])
-        y = yb[idx]
-        lbl = leg_map[col] if col not in seen_leg else ""
-        seen_leg.add(col)
-        ax_b.hlines(y, lo, hi, color=col, lw=1.8, zorder=2)
-        ax_b.scatter([ace], [y], color=col, marker=mk, s=32, zorder=4, label=lbl)
-        ax_b.text(hi + 0.035, y, f"{ace:+.2f}" if ace < 0 else f"{ace:.2f}", va="center", ha="left", fontsize=6.9, color=C_DARK)
-
-    ax_b.set_yticks(yb)
-    ax_b.set_yticklabels([r[0] for r in rows], fontsize=7.0)
-    ax_b.set_xlim(-0.25, 1.10)
-    ax_b.set_xticks([-0.2, 0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_b.set_xlabel("Unconditional ACE [95% CI]")
-    ax_b.set_title("B. Forced Prefix Transplants", pad=36)
-    ax_b.grid(axis="x", color=C_GRID, linewidth=0.7, zorder=0)
-    ax_b.legend(loc="lower center", bbox_to_anchor=(0.48, 1.02), ncol=2, columnspacing=0.75, handletextpad=0.35, fontsize=6.5)
-
-    _save(fig, "fig4_whitebox_probes_and_faithfulness")
+def build_probe_figure(results: Path, stats: dict[str, Any]) -> Figure:
+    fig = plt.figure(figsize=(TEXT_WIDTH_IN, 3.2))
+    ax_a = fig.add_axes((0.20, 0.31, 0.265, 0.62))
+    ax_b = fig.add_axes((0.715, 0.13, 0.27, 0.80))
+    draw_probes(ax_a, probe_rows(results), stress_monitor_range(stats))
+    draw_transplants(ax_b, transplant_groups(results))
+    return fig
 
 
 def main() -> int:
-    stats = _load(RES / "arxiv_v1_stats_and_supplements.json")
-    build_fig1(stats)
-    build_fig2(stats)
-    build_fig3()
-    build_fig4()
-    print(f"[build_arxiv_v1_figures] Generated 4 vector PDF + 300-DPI PNG figures in {OUT_DIR}", flush=True)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--results", type=Path, default=REPO / "results", help="directory with the result files")
+    parser.add_argument("--out", type=Path, default=REPO / "paper" / "figures", help="directory for the PDF figures")
+    parser.add_argument("--preview", type=Path, default=None, help="optional directory for PNG previews")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(name)s: %(message)s")
+    logging.getLogger("fontTools").setLevel(logging.WARNING)
+
+    results: Path = args.results
+    stats = load_json(results / "arxiv_v1_stats_and_supplements.json")
+    shortcuts = load_json(results / "phase1_open_bcb" / "debsarkar_shortcut_audit_cal_test_core.json")
+    scrub = load_json(results / "env2_agentdojo_open" / "scrub_ablation" / "env2_scrub_ablation_summary.json")
+
+    save(build_coding_figure(stats, shortcuts), "fig2_coding_access", args.out, args.preview)
+    save(build_tool_use_figure(stats, scrub), "fig3_tool_use", args.out, args.preview)
+    save(build_cascade_figure(results / "all_43_cascades_summary.csv"), "fig4_cascade_cost", args.out, args.preview)
+    save(build_probe_figure(results, stats), "fig5_probes_prefixes", args.out, args.preview)
     return 0
 
 

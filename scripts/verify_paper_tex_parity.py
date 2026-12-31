@@ -47,6 +47,28 @@ BANNED_HYPE = [
 ]
 
 BANNED_INTERNAL_JARGON = [
+    r"(?<!deepseek-)\bv4\.[0-9]\b",
+    r"\bRG-0984\b",
+    r"\bFixture\s+[0-9]+\b",
+    r"SPOTCHECK_PACKET",
+    r"\bStack\s+[AB]\b",
+    r"\bModule\s+4\b",
+    r"\bbcf[-_]",
+    r"old-bcf",
+    r"bayes-cot-faithfulness",
+    r"_deprecated-legacy-archive",
+    r"Static Band \(CC\+\+\)",
+    r"in-domain Env-1 calibration transparency",
+    r"23/84 logio",
+    r"0\.4381",
+    r"verbatim Monitor Notice",
+    r"pre-submission code audit",
+    r"\bStage-0\s+(?:auditing|diagnostic)\b",
+    r"\bre-verified\b",
+    r"\(aligned\)",
+    r", aligned\)",
+    r"V\\_closed\\_",
+    r"30\.\.300",
     r"\bTODO\b",
     r"\bTBD\b",
     r"\bXXX\b",
@@ -56,6 +78,17 @@ BANNED_INTERNAL_JARGON = [
     r"27--66",
     r"5--25\\% escalation",
     r"100\\% feasible at",
+]
+
+BANNED_TOOL_AND_PROCESS_WORDS = [
+    r"\bClaude Code\b",
+    r"\bChatGPT\b",
+    r"\bCopilot\b",
+    r"\bCursor\b",
+    r"\bGenerative AI\b",
+    r"\bAI (?:coding|writing) assistants?\b",
+    r"\bproject log\b",
+    r"\bpre-registration log\b",
 ]
 
 
@@ -114,8 +147,8 @@ def main() -> int:
             if "!" in no_math:
                 errors.append(f"Line {idx}: Found exclamation mark '!': {ln.strip()[:80]}")
 
-    # 3. Zero banned hype adjectives (outside verbatim \begin{quote}...\end{quote} system prompt blocks)
-    prose_only = re.sub(r"\\begin\{quote\}.*?\\end\{quote\}", "", body, flags=re.DOTALL)
+    # 3. Zero banned hype adjectives (outside the verbatim system prompt blocks)
+    prose_only = re.sub(r"\\begin\{(quote|promptblock)\}.*?\\end\{\1\}", "", body, flags=re.DOTALL)
     for pat in BANNED_HYPE:
         for m in re.finditer(pat, prose_only, flags=re.IGNORECASE):
             ctx = prose_only[max(0, m.start() - 25) : min(len(prose_only), m.end() + 25)]
@@ -128,6 +161,12 @@ def main() -> int:
         for m in re.finditer(pat, body, flags=re.IGNORECASE):
             ctx = body[max(0, m.start() - 25) : min(len(body), m.end() + 25)]
             errors.append(f"Banned jargon/stale claim '{m.group(0)}' in context: {ctx.strip()!r}")
+
+    # 4B. Zero tool names or internal process words
+    for pat in BANNED_TOOL_AND_PROCESS_WORDS:
+        for m in re.finditer(pat, body, flags=re.IGNORECASE):
+            ctx = body[max(0, m.start() - 25) : min(len(body), m.end() + 25)]
+            errors.append(f"Tool name or process word '{m.group(0)}' in context: {ctx.strip()!r}")
 
     # 5. Zero monospace \texttt / \verb
     for m in re.finditer(r"\\(?:texttt|verb)\b", body):
@@ -154,7 +193,7 @@ def main() -> int:
 
     # 8. Required arXiv moderation-safety sections, metadata, citation integrity & model IDs
     for phr in [
-        "Generative AI",
+        "Large language models were used",
         "Acknowledgments",
         "\\section{Conclusion}",
         "pdftitle=",
@@ -168,11 +207,12 @@ def main() -> int:
         "National University of Singapore",
         "110 task clusters",
         "84.7\\%",
-        "31/38",
-        "18/38",
+        ("31/38", "31 of 38"),
+        ("18/38", "18 of 38"),
         "5,016",
     ]:
-        if phr.lower() not in body.lower():
+        alternatives = (phr,) if isinstance(phr, str) else phr
+        if not any(alt.lower() in body.lower() for alt in alternatives):
             errors.append(f"Missing required section/identifier: {phr!r}")
     if "Lo, David" not in bib_raw:
         errors.append("Missing author 'Lo, David' in references.bib (zhuo2024bigcodebench)")
